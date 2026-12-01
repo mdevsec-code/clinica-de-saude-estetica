@@ -151,7 +151,12 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await chmod(dir, 0o700).catch(() => undefined);
   const { state, saveCreds } = await baileys.useMultiFileAuthState(dir);
-  const { version } = await baileys.fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
+  // Sem tempo-limite, uma conexão parada com o GitHub travava aqui para sempre
+  // e o WhatsApp nunca reconectava (só "Conectar" de novo no painel). Com erro
+  // ou tempo esgotado, o Baileys usa a versão embutida.
+  const { version } = await baileys
+    .fetchLatestBaileysVersion({ timeout: 10_000, signal: AbortSignal.timeout(10_000) })
+    .catch(() => ({ version: undefined }));
 
   // Só depois da preparação: se a pasta da sessão falhar acima, o status
   // continua "disconnected" e o painel mostra o erro em vez de travar em
