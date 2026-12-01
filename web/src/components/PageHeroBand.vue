@@ -94,8 +94,48 @@ onUnmounted(() => revertSplit());
   color: rgba(255, 255, 255, 0.86);
 }
 
+/* Passos do agendamento (BookingProgress, no espaço extra do topo) sobre a
+   noite: eram texto escuro no fundo escuro. Claro, com o passo atual em ouro. */
+.page-hero--night :deep(.progress__step),
+.page-hero--night :deep(.progress__compact) {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.page-hero--night :deep(.progress__dot) {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.page-hero--night :deep(.progress__step--active .progress__label) {
+  color: #fff;
+}
+
+.page-hero--night :deep(.progress__step--active .progress__dot) {
+  border-color: var(--color-gold-500);
+  background: var(--color-gold-500);
+  color: var(--color-dusk-900);
+}
+
+.page-hero--night :deep(.progress__step--done .progress__dot) {
+  border-color: var(--color-gold-500);
+  color: var(--color-gold-500);
+}
+
+.page-hero--night :deep(.progress__step:not(:last-child)::after) {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.page-hero--night :deep(.progress__bar) {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.page-hero--night :deep(.progress__bar-fill) {
+  background: var(--color-gold-500);
+}
+
 .page-hero__title {
-  font-size: clamp(2.8rem, 6vw + 0.6rem, 5.4rem);
+  /* Mínimo menor: "Agende seu horário" passava da largura do celular. */
+  font-size: clamp(2.1rem, 5vw + 0.8rem, 5.4rem);
+  text-wrap: balance;
   font-weight: 350;
   letter-spacing: -0.03em;
   /* Não a base de 1.1 do h1: SplitText mask:'lines' corta o topo de

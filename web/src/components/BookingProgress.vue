@@ -82,8 +82,10 @@ const progressPercent = computed(() => `${((currentIndex.value + 1) / steps.leng
   list-style: none;
   margin: 0;
   padding: 0;
-  gap: var(--space-2);
-  overflow-x: auto;
+  /* Quebra de linha em vez de rolagem: na coluna do topo o último passo
+     ("Confirmação") ficava cortado. */
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-2);
 }
 
 .progress__step {
