@@ -175,7 +175,7 @@ const active = computed(() => segments.value.find((s) => s.label === activeLabel
 .donut__label {
   max-width: 70%;
   text-align: center;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   color: var(--color-ink-soft);
   text-transform: none;
   letter-spacing: 0;

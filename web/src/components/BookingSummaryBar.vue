@@ -79,7 +79,7 @@ const timeLabel = computed(() => {
 }
 
 .summary-bar__title {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-soft);
 }
 
@@ -89,7 +89,7 @@ const timeLabel = computed(() => {
 }
 
 .summary-bar__meta {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-rose-700);
 }
 

@@ -82,7 +82,7 @@ const fmt = (iso: string) =>
 .cancel__when,
 .cancel__muted {
   margin: 2px 0 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-muted);
 }
 

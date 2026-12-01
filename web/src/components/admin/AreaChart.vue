@@ -170,7 +170,7 @@ const pct = (x: number) => `${(x / W) * 100}%`;
   border-radius: var(--radius-sm);
   background: var(--color-ink);
   color: var(--color-surface);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   white-space: nowrap;
   pointer-events: none;
   z-index: 2;
@@ -195,7 +195,7 @@ const pct = (x: number) => `${(x / W) * 100}%`;
 .area__axis span {
   position: absolute;
   transform: translateX(-50%);
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   color: var(--color-ink-soft);
 }
 

@@ -694,7 +694,7 @@ async function onLogout() {
 }
 
 .admin__brand-date {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-muted);
   /* "segunda-feira, 2 de novembro" — a primeira letra em maiúscula. */
   text-transform: lowercase;
@@ -770,7 +770,7 @@ async function onLogout() {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   color: var(--color-ink-muted);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -841,7 +841,7 @@ async function onLogout() {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     overflow: visible;
     gap: 2px;
-    font-size: 0.85rem;
+    font-size: max(0.85rem, 13px);
   }
 
   .admin__nav > a {
@@ -937,7 +937,7 @@ async function onLogout() {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink);
   font-weight: 600;
   line-height: 1.3;
@@ -1009,7 +1009,7 @@ async function onLogout() {
   align-items: center;
   gap: 3px;
   align-self: flex-end;
-  font-size: 0.65rem;
+  font-size: max(0.65rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -1037,7 +1037,7 @@ async function onLogout() {
   padding: 8px 16px;
   border-radius: var(--radius-pill);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   cursor: pointer;
   transition: border-color var(--duration-base) var(--ease-premium), background var(--duration-base) var(--ease-premium), transform var(--duration-base) var(--ease-premium);
 }
@@ -1116,7 +1116,7 @@ async function onLogout() {
 }
 
 .admin__footer-copy {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-soft);
 }
 
@@ -1124,7 +1124,7 @@ async function onLogout() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 600;
   color: var(--color-rose-700);
   transition: gap var(--duration-fast) var(--ease-standard);
@@ -1343,7 +1343,7 @@ async function onLogout() {
     position: relative;
     z-index: 1;
     padding: var(--space-4) 14px 6px;
-    font-size: 0.66rem;
+    font-size: max(0.66rem, 13px);
     font-weight: 800;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1575,7 +1575,7 @@ async function onLogout() {
   .admin--nav-open .admin__nav > a {
     justify-content: flex-start;
     padding: 12px 14px;
-    font-size: 0.95rem;
+    font-size: max(0.95rem, 13px);
   }
 
   .admin__nav-backdrop {

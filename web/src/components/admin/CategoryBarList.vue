@@ -84,7 +84,7 @@ function formatCurrency(cents: number) {
 }
 
 .category-bars__label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
 }
@@ -103,7 +103,7 @@ function formatCurrency(cents: number) {
 }
 
 .category-bars__value {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 700;
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;

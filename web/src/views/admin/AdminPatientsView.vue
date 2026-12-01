@@ -218,7 +218,7 @@ async function onCreate() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   flex: 1;
@@ -232,7 +232,7 @@ async function onCreate() {
 
 .admin-field input {
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 400;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
@@ -242,7 +242,7 @@ async function onCreate() {
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-patients__search {
@@ -262,7 +262,7 @@ async function onCreate() {
   border: none;
   background: none;
   flex: 1;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: var(--color-ink);
 }
 
@@ -326,7 +326,7 @@ async function onCreate() {
 }
 
 .admin-patients__meta {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -335,7 +335,7 @@ async function onCreate() {
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
   flex-shrink: 0;
 }

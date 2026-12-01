@@ -240,7 +240,7 @@ function discard() {
 }
 
 .schedule__summary-label {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -351,7 +351,7 @@ function discard() {
 
 .schedule-day__sep,
 .schedule-day__closed {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-soft);
 }
 
@@ -384,7 +384,7 @@ function discard() {
 .schedule-day__error {
   grid-column: 1 / -1;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-danger);
 }
 
@@ -393,7 +393,7 @@ function discard() {
   height: 18px;
   margin-left: calc(170px + 260px + 2 * var(--space-4));
   margin-top: var(--space-2);
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   color: var(--color-ink-soft);
 }
 
@@ -421,7 +421,7 @@ function discard() {
 
 .schedule__note {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   color: var(--color-ink-muted);
   max-width: 72ch;
 }

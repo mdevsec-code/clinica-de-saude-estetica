@@ -125,7 +125,7 @@ const totalServices = computed(() => categories.value.reduce((sum, c) => sum + c
 }
 
 .services-page__count {
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink-muted);
   white-space: nowrap;
 }
@@ -140,7 +140,7 @@ const totalServices = computed(() => categories.value.reduce((sum, c) => sum + c
 
 .services-page__chip {
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 600;
   color: var(--color-rose-900);
   background: var(--color-rose-100);

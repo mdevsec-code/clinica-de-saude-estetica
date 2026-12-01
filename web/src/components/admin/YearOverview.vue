@@ -66,12 +66,12 @@ const level = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3
   display: flex;
   justify-content: space-between;
   margin: 0 0 var(--space-3);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   text-transform: capitalize;
 }
 
 .year__title span {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -82,7 +82,7 @@ const level = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3
 }
 
 .year__weekday {
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   font-weight: 700;
   text-align: center;
   color: var(--color-ink-soft);
@@ -95,7 +95,7 @@ const level = (n: number) => (n === 0 ? 0 : n <= 2 ? 1 : n <= 5 ? 2 : n <= 9 ? 3
   background: var(--color-surface-muted);
   color: var(--color-ink);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   cursor: pointer;
   transition: transform var(--duration-fast) var(--ease-standard);
 }

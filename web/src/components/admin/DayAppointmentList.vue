@@ -227,7 +227,7 @@ async function setStatus(appointment: AdminAppointment, status: AppointmentStatu
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   background: var(--color-bg);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 600;
   color: var(--color-rose-700);
   cursor: pointer;
@@ -235,7 +235,7 @@ async function setStatus(appointment: AdminAppointment, status: AppointmentStatu
 
 .day-block__source {
   flex-basis: 100%;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   color: var(--color-ink-soft);
 }
 
@@ -303,26 +303,26 @@ async function setStatus(appointment: AdminAppointment, status: AppointmentStatu
 }
 
 .day-item__service {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .day-item__whatsapp {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-rose-700);
   font-weight: 600;
   width: fit-content;
 }
 
 .day-item__notes {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-soft);
   font-style: italic;
 }
 
 .admin-badge {
   flex-shrink: 0;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -356,7 +356,7 @@ async function setStatus(appointment: AdminAppointment, status: AppointmentStatu
 }
 
 .day-item__wa {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 600;
   color: var(--color-gold-700);
   white-space: nowrap;
@@ -380,7 +380,7 @@ async function setStatus(appointment: AdminAppointment, status: AppointmentStatu
   border: none;
   color: var(--color-rose-700);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   padding: 0;
 }
@@ -400,7 +400,7 @@ async function setStatus(appointment: AdminAppointment, status: AppointmentStatu
 
 .day-item__error {
   margin: var(--space-2) 0 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-danger);
 }
 </style>

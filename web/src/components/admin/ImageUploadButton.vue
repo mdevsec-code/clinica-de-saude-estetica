@@ -70,11 +70,11 @@ async function onPick(event: Event) {
 
 .img-upload__btn {
   padding: 8px 16px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .img-upload__error {
   color: var(--color-danger);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
 }
 </style>

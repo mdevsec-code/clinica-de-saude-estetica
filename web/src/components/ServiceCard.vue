@@ -136,7 +136,7 @@ function formatPrice(price: number | null) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   background: var(--color-surface-muted);

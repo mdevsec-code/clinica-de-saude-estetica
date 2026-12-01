@@ -406,7 +406,7 @@ const whatsappHref = computed(() => {
 .comanda__when {
   margin: 0;
   color: var(--color-ink-muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .comanda__day {
@@ -471,7 +471,7 @@ const whatsappHref = computed(() => {
 
 .comanda__service small {
   font-weight: 400;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -479,14 +479,14 @@ const whatsappHref = computed(() => {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .comanda__price input {
   width: 86px;
   font: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: var(--color-ink);
   text-align: right;
   padding: 6px 10px;
@@ -514,7 +514,7 @@ const whatsappHref = computed(() => {
 }
 
 .comanda__remove--confirm {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 600;
   color: #fff;
   background: var(--color-danger);
@@ -564,7 +564,7 @@ const whatsappHref = computed(() => {
   padding: var(--space-2) var(--space-3);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -574,7 +574,7 @@ const whatsappHref = computed(() => {
 
 .comanda__hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-danger);
 }
 
@@ -591,7 +591,7 @@ const whatsappHref = computed(() => {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-ink-muted);
   cursor: pointer;
@@ -660,7 +660,7 @@ const whatsappHref = computed(() => {
 .admin-error {
   margin: 0;
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 .comanda__status-btn--ok,
 .comanda__status-btn--ok:hover {
@@ -673,7 +673,7 @@ const whatsappHref = computed(() => {
 
 .comanda__origin {
   margin: 2px 0 0;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 </style>

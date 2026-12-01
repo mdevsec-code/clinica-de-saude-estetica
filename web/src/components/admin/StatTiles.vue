@@ -36,17 +36,6 @@ const TONES = ['wine', 'rose', 'gold', 'sage'];
   color: #fff;
 }
 
-.tile::after {
-  content: '';
-  position: absolute;
-  right: -36px;
-  top: -36px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-}
 
 .tile--wine { background: var(--fill-wine); }
 .tile--rose { background: var(--fill-rose); }
@@ -55,7 +44,7 @@ const TONES = ['wine', 'rose', 'gold', 'sage'];
 
 .tile__label,
 .tile__hint {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   opacity: 0.85;
 }
 

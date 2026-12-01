@@ -503,7 +503,7 @@ function goBack() {
   border: none;
   color: var(--color-rose-700);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   padding: var(--space-2) 0;
   cursor: pointer;
 }
@@ -575,7 +575,7 @@ function goBack() {
 }
 
 .date-chip__weekday {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   opacity: 0.75;
 }
 
@@ -585,7 +585,7 @@ function goBack() {
 }
 
 .date-chip__month {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   opacity: 0.75;
 }
 
@@ -601,7 +601,7 @@ function goBack() {
   max-width: 240px;
   margin-top: var(--space-5);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .date-other input {
@@ -647,7 +647,7 @@ function goBack() {
   flex-direction: column;
   gap: var(--space-1);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink);
 }
 
@@ -664,7 +664,7 @@ function goBack() {
 
 .field-error {
   color: var(--color-danger);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 500;
 }
 

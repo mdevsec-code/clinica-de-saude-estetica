@@ -406,7 +406,7 @@ async function onSubmit(force = false) {
 }
 
 .new-appt__label {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
 }
 
@@ -414,7 +414,7 @@ async function onSubmit(force = false) {
   border: 0;
   background: none;
   padding: 4px 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-rose-700);
   cursor: pointer;
@@ -429,7 +429,7 @@ async function onSubmit(force = false) {
 }
 
 .new-appt__chosen li {
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
@@ -443,7 +443,7 @@ async function onSubmit(force = false) {
 }
 
 .new-appt__chosen-meta {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
   white-space: nowrap;
 }
@@ -470,7 +470,7 @@ async function onSubmit(force = false) {
   padding-right: 12px;
   border-bottom: 0;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .new-appt__picker {
@@ -481,7 +481,7 @@ async function onSubmit(force = false) {
 
 .new-appt__search {
   font: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   padding: 10px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -508,7 +508,7 @@ async function onSubmit(force = false) {
   z-index: 1;
   margin: 0;
   padding: 6px 12px;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 13px);
   font-weight: 600;
   color: var(--color-ink-muted);
   background: var(--color-surface, var(--color-bg));
@@ -541,7 +541,7 @@ async function onSubmit(force = false) {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   line-height: 1;
   color: var(--color-ink-muted);
 }
@@ -558,7 +558,7 @@ async function onSubmit(force = false) {
 }
 
 .new-appt__service-meta {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -568,13 +568,13 @@ async function onSubmit(force = false) {
 
 .new-appt__hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .new-appt__note {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-rose-700);
 }
 
@@ -636,13 +636,13 @@ async function onSubmit(force = false) {
 }
 
 .new-appt__suggest-phone {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .new-appt__overlap {

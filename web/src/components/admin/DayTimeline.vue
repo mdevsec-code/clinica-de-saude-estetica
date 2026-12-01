@@ -324,7 +324,7 @@ watch(menuAt, async (v) => {
 .tl__chip {
   padding: 5px 12px;
   border-radius: var(--radius-pill);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 700;
   background: var(--color-surface-muted);
   color: var(--color-ink-muted);
@@ -347,7 +347,7 @@ watch(menuAt, async (v) => {
   border-radius: var(--radius-md);
   background: repeating-linear-gradient(135deg, var(--color-surface-muted) 0 10px, var(--color-surface) 10px 20px);
   border: 1px dashed var(--color-border);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .tl__fullday span {
@@ -381,7 +381,7 @@ watch(menuAt, async (v) => {
   width: 64px;
   flex-shrink: 0;
   padding-top: 4px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink-muted);
@@ -448,7 +448,7 @@ watch(menuAt, async (v) => {
 }
 
 .tl-row__tag {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -476,7 +476,7 @@ watch(menuAt, async (v) => {
 
 .tl-menu__title {
   padding: 4px 8px;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -494,7 +494,7 @@ watch(menuAt, async (v) => {
   background: none;
   font: inherit;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink);
   text-align: left;
   cursor: pointer;
@@ -609,7 +609,7 @@ watch(menuAt, async (v) => {
 }
 
 .tl-event__time {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
@@ -618,7 +618,7 @@ watch(menuAt, async (v) => {
 .tl-event__name {
   max-width: 100%;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -626,7 +626,7 @@ watch(menuAt, async (v) => {
 
 .tl-event__service {
   max-width: 100%;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -635,14 +635,14 @@ watch(menuAt, async (v) => {
 
 .tl-event__flag {
   margin-top: 2px;
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   font-weight: 800;
   letter-spacing: 0.02em;
 }
 
 .tl__cancelled summary {
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 700;
   color: var(--color-ink-muted);
   margin-bottom: var(--space-3);

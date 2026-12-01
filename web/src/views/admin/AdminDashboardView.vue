@@ -18,6 +18,10 @@ import DayAppointmentList from '@/components/admin/DayAppointmentList.vue';
 import AdminDatePicker from '@/components/admin/AdminDatePicker.vue';
 import LoadingState from '@/components/LoadingState.vue';
 import EmptyState from '@/components/EmptyState.vue';
+import { useSiteContentStore } from '@/stores/siteContent';
+import { fetchCategories } from '@/services/catalog.service';
+import { fetchFreeDaysUntilEve } from '@/services/availability.service';
+import { christmasEnabled, daysUntilChristmasEve } from '@/utils/season';
 
 // Recepção não vê receita/gastos/saldo (o servidor manda zerado).
 const canSeeMoney = useAuthStore().user?.role === 'ADMIN';
@@ -37,6 +41,24 @@ const chartDays = ref<number>(14);
 // reservado ao carregamento inicial (o único caso em que faz sentido trocar
 // todo o conteúdo pelo <LoadingState>, ver v-if="loading" no template).
 const chartLoading = ref(false);
+
+// Natal: dias com horário livre até a véspera, no topo do painel ao lado de
+// "Atendimentos hoje" — o mesmo dado da faixa do site (serviço de referência:
+// o primeiro da especialidade em destaque).
+const site = useSiteContentStore();
+const daysToEve = daysUntilChristmasEve();
+const showNatal = computed(() => christmasEnabled(site.get('season.natal')) && daysToEve > 0);
+const natalFreeDays = ref<number | null>(null);
+async function loadNatal() {
+  if (!showNatal.value) return;
+  try {
+    const { categories } = await fetchCategories();
+    const serviceId = (categories.find((c) => c.featured) ?? categories[0])?.services?.[0]?.id;
+    if (serviceId) natalFreeDays.value = (await fetchFreeDaysUntilEve(serviceId)).length;
+  } catch {
+    natalFreeDays.value = null;
+  }
+}
 
 async function load() {
   loading.value = true;
@@ -72,7 +94,10 @@ async function selectChartRange(days: number) {
   }
 }
 
-onMounted(load);
+onMounted(() => {
+  load();
+  loadNatal();
+});
 
 // O número grande "Atendimentos hoje" mora no <header>, fora do bloco
 // v-else-if="stats" que dispara onContentEnter (o cabeçalho já está no DOM
@@ -322,10 +347,19 @@ function formatUpcoming(iso: string) {
           <p>{{ todayLabel }}</p>
         </div>
       </div>
-      <div class="admin-dashboard__hero-stat">
-        <span class="admin-dashboard__hero-stat-label">Atendimentos hoje</span>
-        <span class="admin-dashboard__hero-stat-value" :data-count="stats?.appointmentsToday">{{ stats ? stats.appointmentsToday : '–' }}</span>
-        <span class="admin-dashboard__hero-stat-hint">confirmados para hoje</span>
+      <div class="admin-dashboard__hero-stats">
+        <div class="admin-dashboard__hero-stat">
+          <span class="admin-dashboard__hero-stat-label">Atendimentos hoje</span>
+          <span class="admin-dashboard__hero-stat-value" :data-count="stats?.appointmentsToday">{{ stats ? stats.appointmentsToday : '–' }}</span>
+          <span class="admin-dashboard__hero-stat-hint">confirmados para hoje</span>
+        </div>
+        <div v-if="showNatal" class="admin-dashboard__hero-stat admin-dashboard__hero-stat--natal">
+          <span class="admin-dashboard__hero-stat-label">Até o Natal</span>
+          <span class="admin-dashboard__hero-stat-value">{{ natalFreeDays ?? '–' }}</span>
+          <span class="admin-dashboard__hero-stat-hint">
+            {{ natalFreeDays === 1 ? 'dia ainda tem' : 'dias ainda têm' }} horário livre, de {{ daysToEve }}
+          </span>
+        </div>
       </div>
     </header>
 
@@ -660,7 +694,7 @@ function formatUpcoming(iso: string) {
 }
 
 .admin-dashboard__hero-stat-label {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -680,7 +714,7 @@ function formatUpcoming(iso: string) {
 }
 
 .admin-dashboard__hero-stat-hint {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: rgba(255, 255, 255, 0.75);
 }
 
@@ -862,7 +896,7 @@ a.kpi-card {
 }
 
 .kpi-card__label {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -901,7 +935,7 @@ a.kpi-card {
 }
 
 .kpi-card__hint {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -978,7 +1012,7 @@ a.kpi-card {
 }
 
 .admin-card--list h2 {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 
 .admin-card h2 {
@@ -1015,7 +1049,7 @@ a.kpi-card {
   border: none;
   padding: 5px 11px;
   border-radius: var(--radius-pill);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 13px);
   font-weight: 700;
   color: var(--color-ink-muted);
   cursor: pointer;
@@ -1060,7 +1094,7 @@ a.kpi-card {
 
 .admin-dashboard__empty-hint {
   color: var(--color-ink-soft);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 /* Estado vazio "com desenho" pros cartões de listagem sem dado — troca uma
@@ -1077,7 +1111,7 @@ a.kpi-card {
   padding-block: var(--space-5);
   text-align: center;
   color: var(--color-ink-soft);
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
 }
 
 .admin-card__empty-icon {
@@ -1140,7 +1174,7 @@ a.kpi-card {
 }
 
 .status-list__pct {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 700;
   color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
@@ -1204,7 +1238,7 @@ a.kpi-card {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .low-stock-list__qty {
@@ -1219,7 +1253,7 @@ a.kpi-card {
   align-items: center;
   gap: 4px;
   width: fit-content;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 700;
   padding: 2px 9px;
   border-radius: var(--radius-pill);
@@ -1275,7 +1309,7 @@ a.kpi-card {
 
 .upcoming-list__when {
   flex-shrink: 0;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 700;
   color: var(--color-rose-700);
   min-width: 82px;
@@ -1291,11 +1325,11 @@ a.kpi-card {
 .upcoming-list__name {
   font-weight: 700;
   color: var(--color-ink);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .upcoming-list__service {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -1314,7 +1348,7 @@ a.kpi-card {
 }
 
 .top-services-list__name {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   grid-column: 2;
@@ -1366,7 +1400,7 @@ a.kpi-card {
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   margin-bottom: var(--space-3);
 }
 
@@ -1389,7 +1423,7 @@ a.kpi-card {
 }
 
 .day-inspector__total {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -1401,7 +1435,7 @@ a.kpi-card {
 }
 
 .admin-badge {
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
   font-weight: 700;
   padding: 3px 10px;
   border-radius: var(--radius-pill);
@@ -1444,7 +1478,7 @@ a.kpi-card {
 }
 
 .rev-exp__label {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 600;
   color: var(--color-ink-muted);
 }
@@ -1472,7 +1506,7 @@ a.kpi-card {
 }
 
 .rev-exp__value {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
@@ -1532,12 +1566,38 @@ a.kpi-card {
   color: var(--color-ink-muted);
   text-transform: none;
   letter-spacing: 0;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 600;
 }
 
 .admin-dashboard__hero-stat-hint {
   font-weight: 400;
+}
+
+.admin-dashboard__hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-7);
+}
+
+/* Celular: "Hoje" e "Até o Natal" lado a lado (empilhados ocupavam meia tela). */
+@media (max-width: 699px) {
+  .admin-dashboard__hero-stats {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    width: 100%;
+  }
+
+  .admin-dashboard__hero-stat {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+.admin-dashboard__hero-stat--natal .admin-dashboard__hero-stat-value {
+  color: var(--color-gold-700);
 }
 
 .admin-dashboard__hero-stat-value {
@@ -1590,7 +1650,7 @@ a.kpi-card {
 
 .kpi-card__label {
   color: var(--color-ink-muted);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   font-weight: 600;
 }
 
@@ -1609,7 +1669,7 @@ a.kpi-card {
 
 .kpi-card__hint {
   color: var(--color-ink-muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .kpi-card--fill {
@@ -1618,19 +1678,7 @@ a.kpi-card {
   min-height: 140px;
 }
 
-/* Brilho redondo no canto, como os cartões coloridos da referência. */
-.kpi-card--fill::after {
-  content: '';
-  display: block;
-  position: absolute;
-  right: -40px;
-  top: -40px;
-  width: 140px;
-  height: 140px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-}
+/* (O brilho redondo no canto saiu: cor chapada e o número grande bastam.) */
 
 .kpi-card--wine { background: var(--fill-wine); }
 .kpi-card--rose { background: var(--fill-rose); }
@@ -1647,7 +1695,8 @@ a.kpi-card {
 .kpi-card--fill .kpi-card__value,
 .kpi-card--fill.kpi-card--negative .kpi-card__value {
   color: #fff;
-  font-size: 2.1rem;
+  font-size: clamp(1.9rem, 1.4vw + 1.2rem, 2.6rem);
+  letter-spacing: -0.02em;
 }
 
 /* Dourado é claro: texto escuro para ler bem. */
@@ -1713,7 +1762,7 @@ a.kpi-card {
 .admin-card--list > h2 {
   margin: 0 0 var(--space-4);
   padding: var(--space-3) var(--space-5);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: #fff;
   background: var(--fill-wine);
 }
@@ -1746,7 +1795,7 @@ a.kpi-card {
   border-radius: var(--radius-pill);
   background: var(--color-rose-100);
   color: var(--color-rose-900);
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 13px);
   white-space: nowrap;
 }
 
@@ -1767,7 +1816,7 @@ a.kpi-card {
   border-radius: 50%;
   background: var(--fill-wine);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
 }
 
 .top-services-list__row:nth-child(2) .top-services-list__rank { background: var(--fill-rose); }
@@ -1796,7 +1845,7 @@ a.kpi-card {
   border-radius: var(--radius-pill);
   background: var(--color-danger-bg);
   color: var(--color-danger-ink);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
 }
 
 /* Celular: dois blocos por linha (um embaixo do outro rolava demais). */

@@ -256,7 +256,7 @@ async function toggleActive(item: InventoryItem) {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   flex: 1;
@@ -270,7 +270,7 @@ async function toggleActive(item: InventoryItem) {
 
 .admin-field input {
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 400;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
@@ -280,7 +280,7 @@ async function toggleActive(item: InventoryItem) {
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-inventory__list {
@@ -333,12 +333,12 @@ async function toggleActive(item: InventoryItem) {
 }
 
 .admin-inventory__meta {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .admin-badge {
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -402,7 +402,7 @@ async function toggleActive(item: InventoryItem) {
   border: none;
   color: var(--color-rose-700);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;

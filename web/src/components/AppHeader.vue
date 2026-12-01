@@ -294,7 +294,7 @@ onUnmounted(() => {
   display: none;
   align-items: center;
   gap: var(--space-4);
-  font-size: 0.95rem;
+  font-size: max(1rem, 13px);
   font-weight: 500;
   color: var(--color-ink);
 }
@@ -559,7 +559,7 @@ onUnmounted(() => {
 }
 
 .mnav__num {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--color-gold-700);
@@ -625,7 +625,7 @@ onUnmounted(() => {
 .mnav__tag {
   margin: 0;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 

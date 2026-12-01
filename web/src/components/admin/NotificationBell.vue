@@ -280,7 +280,7 @@ function ago(iso: string) {
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   color: var(--color-ink-soft);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   white-space: nowrap;
 }
 
@@ -426,14 +426,14 @@ function ago(iso: string) {
 
 .bell__head {
   margin: 0 0 var(--space-2);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 700;
   color: var(--color-ink-muted);
 }
 
 .bell__empty {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -463,7 +463,7 @@ function ago(iso: string) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 700;
   background: var(--color-rose-100);
   color: var(--color-rose-900);
@@ -482,7 +482,7 @@ function ago(iso: string) {
 
 .bell__title {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 700;
   color: var(--color-ink);
 }
@@ -494,7 +494,7 @@ function ago(iso: string) {
 
 .bell__body {
   margin: 2px 0 0;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-muted);
   overflow-wrap: anywhere;
 }

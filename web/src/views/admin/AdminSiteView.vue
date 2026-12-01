@@ -373,7 +373,7 @@ function resetField(key: string) {
   padding: var(--space-3) var(--space-4) var(--space-3) 48px;
   border-radius: var(--radius-md);
   background: var(--color-surface-muted);
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -390,7 +390,7 @@ function resetField(key: string) {
   background: var(--color-fill-700);
   color: #fff;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
 }
 
 .admin-site__guide strong {
@@ -439,7 +439,7 @@ function resetField(key: string) {
 .admin-site__nav-label {
   display: block;
   margin-bottom: 6px;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 13px);
   font-weight: 700;
   color: var(--color-ink-soft);
 }
@@ -460,7 +460,7 @@ function resetField(key: string) {
   background: var(--color-surface);
   color: var(--color-ink);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
 }
 
@@ -489,7 +489,7 @@ function resetField(key: string) {
 
 .admin-site__where {
   margin: 4px 0 var(--space-4);
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   line-height: 1.45;
   color: var(--color-ink-muted);
 }
@@ -499,7 +499,7 @@ function resetField(key: string) {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--color-surface-muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-site__field + .admin-site__field {
@@ -547,7 +547,7 @@ function resetField(key: string) {
   border-radius: var(--radius-pill);
   background: var(--color-gold-100);
   color: var(--color-ink);
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 700;
 }
 
@@ -558,7 +558,7 @@ function resetField(key: string) {
   background: none;
   color: var(--color-fill-700);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
@@ -566,7 +566,7 @@ function resetField(key: string) {
 
 .admin-site__hint {
   display: block;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 400;
   color: var(--color-ink-muted);
 }
@@ -644,7 +644,7 @@ function resetField(key: string) {
   background: transparent;
   color: var(--color-ink-muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   cursor: pointer;
 }
@@ -657,7 +657,7 @@ function resetField(key: string) {
 
 .admin-site__mode-hint {
   margin: var(--space-2) 0 var(--space-3);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-muted);
 }
 

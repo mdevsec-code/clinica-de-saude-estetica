@@ -659,7 +659,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
   border: 1px solid var(--color-border);
   color: var(--color-ink-muted);
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   padding: 9px 18px;
   border-radius: var(--radius-pill);
   min-height: var(--touch-target-min);
@@ -701,17 +701,6 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
   background: var(--fill-wine);
 }
 
-.admin-finance__stat::after {
-  content: '';
-  position: absolute;
-  right: -36px;
-  top: -36px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-}
 
 .admin-finance__stat:nth-child(4n + 2) { background: var(--fill-rose); }
 .admin-finance__stat:nth-child(4n + 3) { background: var(--fill-gold); color: #3a2a17; }
@@ -729,7 +718,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 
 .admin-finance__stat-label {
   display: block;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
   margin-bottom: 6px;
 }
@@ -750,7 +739,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 }
 
 .admin-finance__today-title {
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   margin-bottom: var(--space-3);
 }
 
@@ -775,7 +764,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .admin-finance__today-list strong {
@@ -805,7 +794,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 
 .admin-finance__revenue-avg {
   text-align: right;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -919,7 +908,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-finance__list {
@@ -966,7 +955,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 }
 
 .admin-finance__badge {
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -980,12 +969,12 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 }
 
 .admin-finance__meta {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .admin-finance__notes {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-soft);
   font-style: italic;
 }
@@ -1007,7 +996,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
   background: none;
   border: none;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   padding: 0;
   color: var(--color-rose-700);
@@ -1037,7 +1026,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 
 .admin-finance__dre-hint {
   color: var(--color-ink-muted);
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   margin-bottom: var(--space-4);
 }
 
@@ -1058,7 +1047,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 
 .admin-finance__dre-presets .button {
   padding: 8px 16px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-finance__dre-report {
@@ -1116,7 +1105,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
   grid-template-columns: 8px 90px 1fr auto;
   align-items: center;
   gap: var(--space-3);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-finance__dre-cat-label {
@@ -1146,7 +1135,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 
 .admin-finance__dre-empty {
   color: var(--color-ink-soft);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-style: italic;
 }
 

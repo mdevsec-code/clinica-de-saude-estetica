@@ -233,7 +233,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydownGlobal));
   border: 1px solid var(--color-border);
   color: var(--color-ink-soft);
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   padding: 8px 12px;
   border-radius: var(--radius-pill);
   cursor: pointer;
@@ -354,12 +354,12 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydownGlobal));
 }
 
 .admin-cmdk-item__text strong {
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   color: var(--color-ink);
 }
 
 .admin-cmdk-item__text small {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -367,7 +367,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydownGlobal));
   padding: var(--space-6) var(--space-5);
   text-align: center;
   color: var(--color-ink-soft);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .admin-cmdk-fade-enter-active,

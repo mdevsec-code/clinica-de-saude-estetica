@@ -515,7 +515,7 @@ onUnmounted(stopPolling);
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   margin-top: var(--space-2);
 }
 
@@ -549,7 +549,7 @@ onUnmounted(stopPolling);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 700;
   color: var(--wa-state);
 }
@@ -592,7 +592,7 @@ onUnmounted(stopPolling);
 
 .wa-connect__body p {
   color: var(--color-ink-muted);
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   margin-top: 4px;
   max-width: 62ch;
 }
@@ -641,14 +641,14 @@ onUnmounted(stopPolling);
   flex-direction: column;
   gap: var(--space-3);
   color: var(--color-ink);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 
 .wa-connect__note {
   margin-top: var(--space-5);
   padding-top: var(--space-4);
   border-top: 1px dashed var(--color-border);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-soft);
   max-width: 90ch;
 }
@@ -697,7 +697,7 @@ onUnmounted(stopPolling);
   border-radius: var(--radius-pill);
   background: none;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   color: var(--color-ink-muted);
   cursor: pointer;
   white-space: nowrap;
@@ -742,7 +742,7 @@ onUnmounted(stopPolling);
 }
 
 .wa-editor__when p {
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   color: var(--color-ink-muted);
   flex: 1 1 260px;
 }
@@ -753,7 +753,7 @@ onUnmounted(stopPolling);
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   cursor: pointer;
@@ -855,7 +855,7 @@ onUnmounted(stopPolling);
   padding: var(--space-4);
   background: transparent;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   line-height: 1.6;
   color: var(--color-ink);
 }
@@ -871,7 +871,7 @@ onUnmounted(stopPolling);
 }
 
 .wa-editor__vars > span {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 600;
   color: var(--color-ink-muted);
   margin-right: 4px;
@@ -883,7 +883,7 @@ onUnmounted(stopPolling);
   border: 1px solid var(--color-rose-300);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 600;
   color: var(--color-rose-700);
   cursor: pointer;
@@ -904,7 +904,7 @@ onUnmounted(stopPolling);
 }
 
 .wa-editor__saved {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-success);
 }
@@ -915,7 +915,7 @@ onUnmounted(stopPolling);
   padding: 0;
   min-height: auto;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   color: var(--color-rose-700);
   cursor: pointer;
 }
@@ -924,7 +924,7 @@ onUnmounted(stopPolling);
    próprio app), para a clínica ver exatamente como a mensagem chega. --- */
 .wa-preview__label {
   display: block;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 600;
   color: var(--color-ink-muted);
   margin-bottom: var(--space-2);
@@ -948,7 +948,7 @@ onUnmounted(stopPolling);
   border-radius: 12px 0 12px 12px;
   background: #005c4b;
   color: #e9edef;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   line-height: 1.45;
   box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.3);
   overflow-wrap: anywhere;
@@ -988,7 +988,7 @@ onUnmounted(stopPolling);
   position: absolute;
   right: 10px;
   bottom: 4px;
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   color: rgba(233, 237, 239, 0.6);
 }
 
@@ -1007,7 +1007,7 @@ onUnmounted(stopPolling);
 .wa-test__hint,
 .wa-test__ok {
   margin-top: var(--space-2);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-soft);
 }
 

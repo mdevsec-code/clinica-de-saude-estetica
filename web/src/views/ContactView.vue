@@ -563,7 +563,7 @@ const mapLinkHref = computed(() => GOOGLE_MAPS_PLACE_URL);
 .whatsapp-preview__bubble {
   background: var(--color-surface);
   color: var(--color-ink);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   padding: 10px 14px;
   min-height: 1.4em;
@@ -734,7 +734,7 @@ const mapLinkHref = computed(() => GOOGLE_MAPS_PLACE_URL);
   gap: 6px;
   color: var(--color-gold-100);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 /* .contact-card--hours tem fundo claro (branco), diferente do gradiente
@@ -874,7 +874,7 @@ const mapLinkHref = computed(() => GOOGLE_MAPS_PLACE_URL);
 .instagram-sparkle--2 {
   bottom: var(--space-6);
   right: var(--space-5);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
   animation-delay: 1.6s;
 }
 
@@ -913,7 +913,7 @@ const mapLinkHref = computed(() => GOOGLE_MAPS_PLACE_URL);
   align-items: center;
   gap: 8px;
   width: fit-content;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 700;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
@@ -1069,7 +1069,7 @@ const mapLinkHref = computed(() => GOOGLE_MAPS_PLACE_URL);
   background: var(--color-surface);
   color: var(--color-rose-900);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   padding: 10px 18px;
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-md);

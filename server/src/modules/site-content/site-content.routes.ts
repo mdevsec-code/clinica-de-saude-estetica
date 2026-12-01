@@ -21,6 +21,7 @@ const TEXT_KEYS = [
   'home.primaryCta', 'home.secondaryCta', 'home.fact2Title', 'home.fact2Text', 'home.fact3Title', 'home.fact3Text',
   'home.marquee', 'home.featuredCta', 'home.resultsTitle', 'home.resultsLead',
   'home.showResults', 'home.showSteps', 'home.showValues', 'home.showInstagram',
+  'season.natal', 'home.natalTitle', 'home.natalText',
 ] as const;
 const IMAGE_KEYS = ['home.heroPhoto', 'home.aboutPhoto', 'services.image', 'booking.image', 'contact.image'] as const;
 

@@ -675,7 +675,7 @@ async function toggleServiceActive(service: AdminService) {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   flex: 1;
@@ -694,7 +694,7 @@ async function toggleServiceActive(service: AdminService) {
 .admin-field input,
 .admin-inline-input {
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 400;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
@@ -706,7 +706,7 @@ async function toggleServiceActive(service: AdminService) {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   font-weight: 500;
   color: var(--color-ink);
   cursor: pointer;
@@ -758,7 +758,7 @@ async function toggleServiceActive(service: AdminService) {
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   margin-top: var(--space-2);
 }
 
@@ -945,7 +945,7 @@ async function toggleServiceActive(service: AdminService) {
 }
 
 .admin-badge {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -1022,7 +1022,7 @@ async function toggleServiceActive(service: AdminService) {
   border-radius: var(--radius-pill);
   color: var(--color-ink-muted);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   cursor: pointer;
   padding: 7px 16px;
   transition: border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
@@ -1160,7 +1160,7 @@ async function toggleServiceActive(service: AdminService) {
   align-items: center;
   gap: 4px;
   white-space: nowrap;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 13px);
   font-weight: 600;
   color: var(--color-ink-soft);
   background: var(--color-surface-muted);
@@ -1169,7 +1169,7 @@ async function toggleServiceActive(service: AdminService) {
 }
 
 .admin-service__price {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 700;
   color: var(--color-rose-700);
   white-space: nowrap;
@@ -1187,7 +1187,7 @@ async function toggleServiceActive(service: AdminService) {
 }
 
 .admin-service__description {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -1242,7 +1242,7 @@ async function toggleServiceActive(service: AdminService) {
 
 .admin-empty-hint {
   color: var(--color-ink-soft);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   margin-bottom: var(--space-4);
 }
 
@@ -1265,7 +1265,7 @@ async function toggleServiceActive(service: AdminService) {
   border-radius: var(--radius-sm);
   color: var(--color-rose-700);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   padding: 8px 14px;
   transition: border-color var(--duration-fast) var(--ease-standard), background var(--duration-fast) var(--ease-standard);

@@ -217,7 +217,7 @@ watch(
   align-items: center;
   gap: 8px;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   padding: 10px 14px;
@@ -288,7 +288,7 @@ watch(
      já devolve a string corretamente capitalizada em português ("Setembro
      de 2026") — um capitalize aqui forçaria TODA palavra a maiúscula,
      incluindo o "de" ("Setembro De 2026", errado). */
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 
 .admin-date__nav-btn {
@@ -319,7 +319,7 @@ watch(
 
 .admin-date__weekdays span {
   text-align: center;
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   font-weight: 700;
   color: var(--color-ink-soft);
 }
@@ -346,7 +346,7 @@ watch(
   border: none;
   background: none;
   border-radius: 50%;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink);
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
@@ -395,7 +395,7 @@ watch(
 .admin-date__action {
   background: none;
   border: none;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 700;
   color: var(--color-ink-muted);
   cursor: pointer;

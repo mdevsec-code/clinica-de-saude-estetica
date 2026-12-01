@@ -55,7 +55,7 @@ const progressPercent = computed(() => `${((currentIndex.value + 1) / steps.leng
 
 .progress__compact {
   display: none;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   margin-bottom: var(--space-2);

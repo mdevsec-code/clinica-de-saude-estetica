@@ -50,6 +50,24 @@ export const SITE_SECTIONS: SiteSection[] = [
     ],
   },
   {
+    id: 'natal',
+    title: 'Natal',
+    description:
+      'De 1º de dezembro a 6 de janeiro o site e o painel ganham as cores de Natal (verde e dourado), e o Início mostra uma faixa com os dias que ainda têm horário livre até o Natal.',
+    page: '/',
+    anchor: '.natal',
+    fields: [
+      { key: 'season.natal', label: 'Visual de Natal na temporada', kind: 'toggle', default: 'sim', hint: 'Desligado, o site fica com as cores de sempre mesmo em dezembro.' },
+      { key: 'home.natalTitle', label: 'Título da faixa', kind: 'text', default: 'Pronta para as festas', hint: 'Curto: até umas 4 palavras.' },
+      {
+        key: 'home.natalText',
+        label: 'Texto da faixa',
+        kind: 'textarea',
+        default: 'Dezembro é o mês mais procurado da clínica. Escolha um dos dias com horário livre e chegue às festas do jeito que você quer.',
+      },
+    ],
+  },
+  {
     id: 'featured',
     title: 'Início — procedimento em destaque',
     description: 'Faixa rosada logo abaixo do topo, com a foto e o nome da especialidade marcada como "Destaque" em Serviços.',

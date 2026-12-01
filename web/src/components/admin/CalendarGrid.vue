@@ -99,7 +99,7 @@ function blocksLabel(dateKey: string): string | null {
 .calendar-grid__weekdays span {
   padding: var(--space-2) var(--space-1);
   text-align: center;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--color-ink-soft);
@@ -160,7 +160,7 @@ function blocksLabel(dateKey: string): string | null {
 }
 
 .calendar-day__number {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 700;
   color: var(--color-ink);
 }
@@ -192,7 +192,7 @@ function blocksLabel(dateKey: string): string | null {
   background: var(--color-surface);
   border: 1px solid var(--color-rose-300);
   color: var(--color-rose-900);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
   font-weight: 600;
   /* Nome inteiro, em quantas linhas precisar — reticências escondiam quem era a paciente. */
   flex-wrap: wrap;
@@ -247,7 +247,7 @@ function blocksLabel(dateKey: string): string | null {
 }
 
 .calendar-day__more {
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   font-weight: 700;
   color: var(--color-rose-700);
   padding-left: 6px;
@@ -255,13 +255,13 @@ function blocksLabel(dateKey: string): string | null {
 
 @media (max-width: 780px) {
   .calendar-grid__weekdays span {
-    font-size: 0.6rem;
+    font-size: max(0.6rem, 13px);
   }
   .calendar-day {
     min-height: 64px;
   }
   .calendar-chip {
-    font-size: 0.62rem;
+    font-size: max(0.62rem, 13px);
   }
 }
 

@@ -812,7 +812,7 @@ async function saveFichaUpload() {
   border: none;
   color: var(--color-rose-700);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   padding: 0;
 }
@@ -823,11 +823,11 @@ async function saveFichaUpload() {
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-badge {
-  font-size: 0.68rem;
+  font-size: max(0.68rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -888,7 +888,7 @@ async function saveFichaUpload() {
 
 .patient-detail__headline p {
   color: var(--color-ink-muted);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .patient-detail__actions {
@@ -900,7 +900,7 @@ async function saveFichaUpload() {
 
 .patient-detail__notice {
   margin: var(--space-2) 0;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-rose-700);
   font-weight: 600;
 }
@@ -938,7 +938,7 @@ async function saveFichaUpload() {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-ink);
   flex: 1;
@@ -953,7 +953,7 @@ async function saveFichaUpload() {
 .admin-field input,
 .admin-field select {
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 400;
   padding: 10px 12px;
   border: 1px solid var(--color-border);
@@ -998,7 +998,7 @@ async function saveFichaUpload() {
   padding: 9px 18px;
   border-radius: var(--radius-pill);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink-muted);
   cursor: pointer;
   white-space: nowrap;
@@ -1015,7 +1015,7 @@ async function saveFichaUpload() {
 
 .patient-detail__empty-notes {
   color: var(--color-ink-muted);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   margin-bottom: var(--space-4);
 }
 
@@ -1051,7 +1051,7 @@ async function saveFichaUpload() {
 }
 
 .patient-detail__procedure-head span {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1118,7 +1118,7 @@ async function saveFichaUpload() {
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   padding: var(--space-2) 0;
   border-top: 1px dashed var(--color-border);
 }
@@ -1137,7 +1137,7 @@ async function saveFichaUpload() {
 
 .patient-detail__appt-date {
   display: block;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -1164,7 +1164,7 @@ async function saveFichaUpload() {
 }
 
 .patient-detail__file-name {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -1181,7 +1181,7 @@ async function saveFichaUpload() {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
   padding: 6px 14px;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   font-weight: 600;
   color: var(--color-ink-muted);
   cursor: pointer;
@@ -1194,7 +1194,7 @@ async function saveFichaUpload() {
 }
 
 .patient-detail__compare-hint {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -1219,7 +1219,7 @@ async function saveFichaUpload() {
 }
 
 .patient-detail__compare-item span {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
   text-align: center;
 }
@@ -1259,7 +1259,7 @@ async function saveFichaUpload() {
   padding: 6px 8px;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
 }
 
 .patient-detail__photo-delete {
@@ -1268,12 +1268,12 @@ async function saveFichaUpload() {
   border: none;
   color: #fff;
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .patient-detail__fichas-intro {
   color: var(--color-ink-muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   max-width: 60ch;
   margin-bottom: var(--space-4);
 }
@@ -1306,7 +1306,7 @@ async function saveFichaUpload() {
 }
 
 .patient-detail__ficha-form-type {
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink);
 }
 
@@ -1336,7 +1336,7 @@ async function saveFichaUpload() {
   flex: 1;
   min-width: 0;
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   padding: 8px 10px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -1363,7 +1363,7 @@ async function saveFichaUpload() {
   border: none;
   color: var(--color-ink-soft);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   padding: 4px;
 }
 
@@ -1389,13 +1389,13 @@ async function saveFichaUpload() {
 }
 
 .patient-detail__ficha-head span {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
   margin-right: auto;
 }
 
 .patient-detail__ficha-print {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   white-space: nowrap;
 }
 
@@ -1417,12 +1417,12 @@ async function saveFichaUpload() {
 .patient-detail__ficha-data dt {
   font-weight: 600;
   color: var(--color-ink-muted);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .patient-detail__ficha-data dd {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink);
   white-space: pre-wrap;
 }
@@ -1431,7 +1431,7 @@ async function saveFichaUpload() {
   margin: var(--space-3) 0 0;
   padding-top: var(--space-3);
   border-top: 1px dashed var(--color-border);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
   white-space: pre-wrap;
 }
@@ -1459,7 +1459,7 @@ async function saveFichaUpload() {
 .patient-detail__financial-list li span:nth-child(2) {
   text-align: center;
   color: var(--color-ink-muted);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .patient-detail__financial-list li strong {

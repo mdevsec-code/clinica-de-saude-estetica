@@ -9,10 +9,12 @@ import { useRoute, useRouter } from 'vue-router';
 import AppHeader from '@/components/AppHeader.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import WhatsAppButton from '@/components/WhatsAppButton.vue';
+import SnowFall from '@/components/SnowFall.vue';
 import ScrollProgress from '@/components/ScrollProgress.vue';
 import AppIntroLoader from '@/components/AppIntroLoader.vue';
 import { refreshScroll, resetScrollTop, setSmoothScrollEnabled } from '@/composables/useSmoothScroll';
 import { installSitePreview, isSitePreview } from '@/utils/sitePreview';
+import { applySeason, christmasEnabled } from '@/utils/season';
 
 const router = useRouter();
 const route = useRoute();
@@ -50,6 +52,10 @@ const ready = ref(false);
 // página aparecer — senão o texto padrão piscava e trocava. No máximo 1,5 s:
 // API lenta não segura o site (fica com os textos padrão).
 const siteContent = useSiteContentStore();
+// Cores de Natal no site e no painel (tokens.css, :root[data-season]) e a
+// neve caindo — menos na TV da recepção (meta.bare), que roda num aparelho fraco.
+const christmas = computed(() => christmasEnabled(siteContent.get('season.natal')));
+watch(christmas, applySeason, { immediate: true });
 Promise.all([router.isReady(), Promise.race([siteContent.load(), new Promise((r) => setTimeout(r, 1500))])]).finally(
   () => (ready.value = true),
 );
@@ -156,6 +162,7 @@ async function onEnter(el: Element, done: () => void) {
   </template>
 
   <Teleport to="#overlay-slot">
+    <SnowFall v-if="ready && christmas && route.meta.bare !== true" :key="String(isAdminRoute)" :subtle="isAdminRoute" />
     <ScrollProgress v-if="ready && !isAdminRoute" />
     <WhatsAppButton v-if="ready && !isAdminRoute" variant="floating" />
     <AppIntroLoader v-if="ready && !isAdminRoute && !isSitePreview" />

@@ -192,7 +192,7 @@ a.footer__link:hover {
 }
 
 .footer__hours-row {
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   opacity: 0.75;
   margin-bottom: var(--space-1);
 }
@@ -213,7 +213,7 @@ a.footer__link:hover {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   opacity: 0.7;
 }
 
@@ -227,7 +227,7 @@ a.footer__link:hover {
   padding: 8px 18px;
   border-radius: var(--radius-pill);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   opacity: 1;
   transition: border-color var(--duration-base) var(--ease-premium), transform var(--duration-base) var(--ease-premium), background var(--duration-base) var(--ease-premium);

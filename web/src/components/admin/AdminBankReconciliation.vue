@@ -245,7 +245,7 @@ const FILTERS: { key: BankTransactionStatus; label: string }[] = [
 
 .admin-bank__hint {
   color: var(--color-ink-muted);
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
   margin-bottom: var(--space-4);
 }
 
@@ -260,7 +260,7 @@ const FILTERS: { key: BankTransactionStatus; label: string }[] = [
 }
 
 .admin-bank__import-result {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-success);
   font-weight: 600;
 }
@@ -277,7 +277,7 @@ const FILTERS: { key: BankTransactionStatus; label: string }[] = [
   border: 1px solid var(--color-border);
   color: var(--color-ink-muted);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   padding: 6px 14px;
   border-radius: var(--radius-pill);
   min-height: var(--touch-target-min);
@@ -333,12 +333,12 @@ const FILTERS: { key: BankTransactionStatus; label: string }[] = [
 }
 
 .admin-bank__meta {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .admin-bank__matched {
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   color: var(--color-success);
   font-weight: 600;
 }
@@ -362,7 +362,7 @@ const FILTERS: { key: BankTransactionStatus; label: string }[] = [
 
 .admin-bank__suggestions {
   grid-column: 1 / -1;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-soft);
   font-style: italic;
 }
@@ -385,19 +385,19 @@ const FILTERS: { key: BankTransactionStatus; label: string }[] = [
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: 0.88rem;
+  font-size: max(0.88rem, 13px);
 }
 
 .admin-bank__suggestions-list .button--ghost {
   padding: 6px 16px;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
 }
 
 .admin-link-btn {
   background: none;
   border: none;
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   cursor: pointer;
   padding: 0;
   color: var(--color-rose-700);

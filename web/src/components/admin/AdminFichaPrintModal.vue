@@ -211,7 +211,7 @@ onUnmounted(() => {
   padding: 48px;
   border-radius: var(--radius-md, 16px);
   box-shadow: var(--shadow-float);
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   line-height: 1.5;
 }
 
@@ -232,7 +232,7 @@ onUnmounted(() => {
 .ficha-sheet__header div {
   display: flex;
   flex-direction: column;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -250,7 +250,7 @@ onUnmounted(() => {
 }
 
 .ficha-sheet__confidential {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-style: italic;
   color: var(--color-ink-muted);
   margin: 0 0 var(--space-4);
@@ -262,7 +262,7 @@ onUnmounted(() => {
   color: #7a2e24;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   margin-bottom: var(--space-4);
 }
 
@@ -279,12 +279,12 @@ onUnmounted(() => {
 .ficha-sheet__patient div {
   display: flex;
   flex-direction: column;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
 }
 
 .ficha-sheet__patient span {
   color: var(--color-ink-muted);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -306,7 +306,7 @@ onUnmounted(() => {
 
 .ficha-sheet__section h2 {
   font-family: var(--font-display);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   color: var(--color-rose-700);
   margin: 0 0 var(--space-3);
   padding-bottom: 6px;
@@ -363,7 +363,7 @@ onUnmounted(() => {
 .ficha-sheet__yesno-options {
   display: flex;
   gap: var(--space-3);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
   white-space: nowrap;
 }
@@ -375,13 +375,13 @@ onUnmounted(() => {
 
 .ficha-sheet__yesno-details {
   flex-basis: 100%;
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .ficha-sheet__notes,
 .ficha-sheet__declaration {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-muted);
   margin: 0;
   white-space: pre-wrap;
@@ -401,12 +401,12 @@ onUnmounted(() => {
 
 .ficha-sheet__signatures span {
   display: block;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
 }
 
 .ficha-sheet__sign-hint {
   color: var(--color-ink-muted);
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
 }
 
 @media print {

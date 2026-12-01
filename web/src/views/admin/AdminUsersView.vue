@@ -346,7 +346,7 @@ async function submitResetPassword(user: AdminAccount) {
 
 .admin-error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 .admin-users__list {
@@ -400,7 +400,7 @@ async function submitResetPassword(user: AdminAccount) {
 }
 
 .admin-users__reset-success {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 600;
   color: var(--color-rose-700);
 }
@@ -411,7 +411,7 @@ async function submitResetPassword(user: AdminAccount) {
   border-radius: var(--radius-pill);
   color: var(--color-ink-muted);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: max(0.82rem, 13px);
   cursor: pointer;
   padding: 7px 16px;
   transition: border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
@@ -455,12 +455,12 @@ async function submitResetPassword(user: AdminAccount) {
 }
 
 .admin-users__email {
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-rose-700);
 }
 
 .admin-users__meta {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   color: var(--color-ink-soft);
 }
 
@@ -472,7 +472,7 @@ async function submitResetPassword(user: AdminAccount) {
 }
 
 .admin-badge {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -497,7 +497,7 @@ async function submitResetPassword(user: AdminAccount) {
   border: none;
   color: var(--color-danger);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   padding: 0;
 }

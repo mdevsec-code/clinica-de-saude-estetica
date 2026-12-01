@@ -580,7 +580,7 @@ function onAppointmentCreated() {
   padding: 7px 16px;
   border-radius: var(--radius-pill);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
   cursor: pointer;
 }
@@ -600,7 +600,7 @@ function onAppointmentCreated() {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -623,7 +623,7 @@ function onAppointmentCreated() {
 }
 
 .admin-agenda__reminders-label {
-  font-size: 0.8rem;
+  font-size: max(0.8rem, 13px);
   font-weight: 700;
   color: var(--color-ink-muted);
 }
@@ -634,7 +634,7 @@ function onAppointmentCreated() {
   color: var(--color-rose-700);
   border-radius: var(--radius-pill);
   padding: 5px 12px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   font-weight: 600;
   cursor: pointer;
   transition: transform var(--duration-fast) var(--ease-standard);

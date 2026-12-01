@@ -124,7 +124,7 @@ async function onSubmit() {
 .admin-login__hint {
   color: var(--color-ink-muted);
   text-align: center;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   margin-top: calc(var(--space-3) * -1);
 }
 
@@ -133,7 +133,7 @@ async function onSubmit() {
   flex-direction: column;
   gap: var(--space-1);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink);
 }
 
@@ -155,7 +155,7 @@ async function onSubmit() {
 
 .admin-login__error {
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   font-weight: 500;
 }
 
@@ -165,7 +165,7 @@ async function onSubmit() {
 
 .admin-login__back {
   text-align: center;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-soft);
   font-weight: 600;
   transition: color var(--duration-fast) var(--ease-standard);

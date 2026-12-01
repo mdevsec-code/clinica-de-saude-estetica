@@ -274,7 +274,7 @@ const taskTiles = computed(() => [
 
 .tasks__today {
   padding: 8px 14px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 
@@ -348,7 +348,7 @@ const taskTiles = computed(() => [
 }
 
 .tasks__date {
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -441,7 +441,7 @@ const taskTiles = computed(() => [
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   text-align: left;
   color: var(--color-ink);
   overflow-wrap: anywhere;
@@ -455,7 +455,7 @@ const taskTiles = computed(() => [
 .tasks__edit {
   width: 100%;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   padding: 4px 6px;
   border: 1px solid var(--color-rose-500);
   border-radius: 6px;
@@ -472,7 +472,7 @@ const taskTiles = computed(() => [
 }
 
 .tasks__meta small {
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   color: var(--color-ink-soft);
 }
 
@@ -485,7 +485,7 @@ const taskTiles = computed(() => [
   border: 1px solid var(--color-border);
   border-radius: 6px;
   background: var(--color-surface);
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -504,7 +504,7 @@ const taskTiles = computed(() => [
   padding: 0 8px;
   background: var(--color-danger);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: max(0.72rem, 13px);
   font-weight: 700;
 }
 
@@ -515,7 +515,7 @@ const taskTiles = computed(() => [
   border-radius: var(--radius-sm);
   background: transparent;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink);
 }
 

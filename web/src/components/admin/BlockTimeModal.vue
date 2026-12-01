@@ -106,7 +106,7 @@ async function onSubmit() {
 
 .block-form__hint {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -114,7 +114,7 @@ async function onSubmit() {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   font-weight: 600;
   cursor: pointer;
 }
@@ -134,6 +134,6 @@ async function onSubmit() {
 .admin-error {
   margin: 0;
   color: var(--color-danger);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 </style>

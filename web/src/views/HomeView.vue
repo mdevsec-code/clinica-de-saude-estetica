@@ -17,6 +17,8 @@ import { instagramLink } from '@/services/settings.service';
 import type { ServiceCategory } from '@/types';
 import { FALLBACK_CATEGORIES } from '@/data/fallback';
 import MarqueeRibbon from '@/components/MarqueeRibbon.vue';
+import { christmasEnabled, daysUntilChristmasEve } from '@/utils/season';
+import { fetchFreeDaysUntilEve } from '@/services/availability.service';
 
 useHeroIntro('.hero');
 
@@ -87,6 +89,7 @@ onMounted(async () => {
   } catch {
     categories.value = FALLBACK_CATEGORIES;
   }
+  loadNatalDays();
 
   // Tudo abaixo depende de conteúdo alimentado pela API (cards de
   // especialidade, o bloco de destaque): só existe no DOM depois que os
@@ -104,6 +107,37 @@ onMounted(async () => {
   refreshScroll();
 });
 
+// --- Natal: faixa verde-pinheiro com os dias que ainda têm horário livre até
+// a véspera (agenda real, /availability/days). O dourado é o da limpeza de
+// pele com máscara de ouro, um procedimento da própria clínica.
+const site = useSiteContentStore();
+const daysToEve = daysUntilChristmasEve();
+const showNatal = computed(() => christmasEnabled(site.get('season.natal')) && daysToEve > 0);
+const natalPhoto = computed(
+  () => assetUrl(categories.value.find((c) => c.slug === 'limpeza-de-pele')?.imageUrl ?? '/services/limpeza-de-pele.jpg'),
+);
+const natalFreeDays = ref<string[] | null>(null);
+// "Ter 1", "Qua 2"… (todos de dezembro, então o mês fica implícito).
+const weekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
+const natalDayLabels = computed(() =>
+  (natalFreeDays.value ?? []).slice(0, 8).map((iso) => {
+    const date = new Date(`${iso}T12:00:00`);
+    const weekday = weekdayFormat.format(date).replace('.', '');
+    return `${weekday[0].toUpperCase()}${weekday.slice(1)} ${date.getDate()}`;
+  }),
+);
+
+async function loadNatalDays() {
+  // Serviço de referência: o primeiro do destaque (o mais procurado).
+  const serviceId = categories.value.find((c) => c.featured)?.services?.[0]?.id ?? categories.value[0]?.services?.[0]?.id;
+  if (!showNatal.value || !serviceId) return;
+  try {
+    natalFreeDays.value = await fetchFreeDaysUntilEve(serviceId);
+  } catch {
+    natalFreeDays.value = null; // sem a agenda, a faixa mostra só o botão
+  }
+}
+
 // Harmonização é o carro-chefe confirmado pela própria clínica — ganha uma
 // seção de destaque só dela, logo depois do hero.
 const featuredCategory = computed(() => categories.value.find((c) => c.featured) ?? null);
@@ -119,8 +153,6 @@ const igPreviewPhotos = computed(() =>
     .slice(0, 6),
 );
 
-// Textos editáveis em Painel → Site (padrões em data/site-content.ts).
-const site = useSiteContentStore();
 // Resultados reais da clínica (fotos e vídeos autorizados pelas clientes).
 const results = [
   { src: '/results/preenchimento-labial-1.jpg', label: 'Preenchimento labial', note: 'Antes e depois' },
@@ -182,6 +214,35 @@ const steps = computed(() =>
             <img :src="assetUrl(site.get('home.heroPhoto'))" :alt="site.get('home.heroCaption')" />
           </div>
           <figcaption class="hero__caption">{{ site.get('home.heroCaption') }}</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Natal (1/12 a 6/1): campo verde-pinheiro; a contagem e os dias livres
+         vêm da agenda real. Sem a agenda, fica o título, o texto e o botão. -->
+    <section v-if="showNatal" class="natal">
+      <div class="container natal__grid" data-reveal>
+        <div class="natal__text">
+          <h2 class="natal__title" data-split>{{ site.get('home.natalTitle') }}</h2>
+          <p class="natal__lead">{{ site.get('home.natalText') }}</p>
+          <p class="natal__count">
+            <strong>{{ daysToEve }}</strong>
+            <span>{{ daysToEve === 1 ? 'dia' : 'dias' }} até a véspera de Natal</span>
+          </p>
+          <div v-if="natalFreeDays" class="natal__days">
+            <h3 class="natal__days-title">
+              {{ natalFreeDays.length ? 'Dias com horário livre' : 'A agenda até o Natal está cheia' }}
+            </h3>
+            <ul v-if="natalDayLabels.length" class="natal__day-list">
+              <li v-for="label in natalDayLabels" :key="label">
+                <RouterLink to="/agendar" class="natal__day">{{ label }}</RouterLink>
+              </li>
+            </ul>
+          </div>
+          <RouterLink to="/agendar" class="button button--gold">Escolher meu horário</RouterLink>
+        </div>
+        <figure class="natal__photo">
+          <img :src="natalPhoto" alt="Limpeza de pele com máscara de ouro na clínica" loading="lazy" decoding="async" />
         </figure>
       </div>
     </section>
@@ -459,6 +520,113 @@ const steps = computed(() =>
   color: var(--color-ink-muted);
 }
 
+/* --- Natal: campo verde-pinheiro, ouro da máscara de ouro --- */
+.natal {
+  position: relative;
+  padding-block: var(--space-9);
+  background: var(--color-dusk-900);
+  color: #fff;
+}
+
+.natal__grid {
+  display: grid;
+  gap: var(--space-7);
+  align-items: center;
+}
+
+.natal__title {
+  color: #fff;
+  margin-bottom: var(--space-4);
+}
+
+.natal__lead {
+  max-width: 38ch;
+  font-size: 1.3rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: var(--space-6);
+}
+
+/* A contagem é o número grande da faixa: serifada no dourado. */
+.natal__count {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-6);
+}
+
+.natal__count strong {
+  font-family: var(--font-serif);
+  font-size: clamp(4rem, 6vw + 1rem, 7rem);
+  font-weight: 350;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  color: var(--color-gold-500);
+}
+
+.natal__count span {
+  max-width: 14ch;
+  font-size: 1.2rem;
+  line-height: 1.35;
+  color: var(--color-gold-100);
+}
+
+.natal__days {
+  margin-bottom: var(--space-6);
+}
+
+.natal__days-title {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: var(--space-3);
+}
+
+.natal__day-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.natal__day {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-dusk-700);
+  color: var(--color-gold-100);
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--duration-base) var(--ease-premium), color var(--duration-base) var(--ease-premium);
+}
+
+.natal__day:hover,
+.natal__day:focus-visible {
+  background: var(--color-gold-500);
+  color: var(--color-dusk-900);
+}
+
+.natal__photo {
+  margin: 0;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--color-dusk-800);
+}
+
+.natal__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+  display: block;
+}
+
 /* --- Seções: ritmo comum --- */
 .featured,
 .about,
@@ -587,7 +755,7 @@ h2 {
 
 .results__caption {
   margin: var(--space-2) 0 0;
-  font-size: 0.9rem;
+  font-size: max(1rem, 13px);
   color: var(--color-ink-muted);
 }
 
@@ -647,7 +815,8 @@ h2 {
   justify-content: flex-end;
   min-height: 180px;
   padding: var(--space-4);
-  background: var(--color-surface);
+  /* Categoria sem foto: campo rosé (no branco parecia foto que não carregou). */
+  background: var(--color-rose-100);
   color: var(--color-rose-900);
   overflow: hidden;
 }
@@ -698,6 +867,8 @@ h2 {
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: -0.01em;
+  /* Card estreito no celular: "Micropigmentação" quebrava no meio sem hífen. */
+  hyphens: auto;
 }
 
 .specialty-card--featured {
@@ -849,6 +1020,30 @@ h2 {
   max-width: 14ch;
 }
 
+/* Celular: seções mais próximas — com 96px em cima e embaixo de cada uma,
+   a rolagem tinha trechos inteiros de tela vazia entre os campos de cor. */
+@media (max-width: 699px) {
+  .hero {
+    padding-bottom: var(--space-7);
+  }
+
+  .natal,
+  .featured,
+  .about,
+  .specialties-section,
+  .results,
+  .steps,
+  .values,
+  .instagram,
+  .cta-final {
+    padding-block: var(--space-8);
+  }
+
+  .natal__photo {
+    aspect-ratio: 4 / 3;
+  }
+}
+
 @media (max-width: 520px) {
   /* Celular: título grande, "Micropigmentação" ocupando a largura. */
   .hero__title {
@@ -865,7 +1060,7 @@ h2 {
   }
 
   .hero__facts dd {
-    font-size: 0.9rem;
+    font-size: max(0.9rem, 13px);
   }
 }
 
@@ -876,7 +1071,7 @@ h2 {
   }
 
   .hero__facts dd {
-    font-size: 0.82rem;
+    font-size: max(0.82rem, 13px);
   }
 }
 
@@ -896,6 +1091,18 @@ h2 {
   .hero__grid {
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
     gap: var(--space-7);
+  }
+
+  /* A foto encosta na margem direita (centrada na coluna, a página ficava
+     176px à esquerda e 320px à direita a 1440px). */
+  .hero__photo,
+  .hero__caption {
+    margin-inline: auto 0;
+  }
+
+  .natal__grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: var(--space-9);
   }
 
   .featured__grid {

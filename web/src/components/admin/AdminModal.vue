@@ -132,7 +132,7 @@ function requestClose() {
   background: none;
   color: var(--color-ink-muted);
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
 }
 
 .admin-modal__close:hover {

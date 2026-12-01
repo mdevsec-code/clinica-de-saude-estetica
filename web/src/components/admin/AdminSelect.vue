@@ -225,7 +225,7 @@ onUnmounted(() => {
   gap: 8px;
   width: 100%;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
   font-weight: 400;
   color: var(--color-ink);
   padding: 10px 12px;
@@ -290,7 +290,7 @@ onUnmounted(() => {
 .admin-select__search input {
   width: 100%;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: max(0.9rem, 13px);
   color: var(--color-ink);
   padding: 8px 10px;
   border: 1px solid var(--color-border);
@@ -300,13 +300,13 @@ onUnmounted(() => {
 
 .admin-select__empty {
   padding: 10px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .admin-select__group-label {
   padding: 8px 10px 4px;
-  font-size: 0.7rem;
+  font-size: max(0.7rem, 13px);
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
@@ -320,7 +320,7 @@ onUnmounted(() => {
   gap: var(--space-3);
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  font-size: 0.92rem;
+  font-size: max(0.92rem, 13px);
   color: var(--color-ink);
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);

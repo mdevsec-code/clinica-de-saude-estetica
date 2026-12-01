@@ -274,7 +274,7 @@ function formatChanges(changes: Record<string, unknown> | null): string {
   background: none;
   border: none;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   cursor: pointer;
   padding: 0;
   color: var(--color-rose-700);
@@ -305,7 +305,7 @@ function formatChanges(changes: Record<string, unknown> | null): string {
 
 .admin-audit__desc {
   color: var(--color-ink);
-  font-size: 0.95rem;
+  font-size: max(0.95rem, 13px);
 }
 
 .admin-audit__entity {
@@ -314,7 +314,7 @@ function formatChanges(changes: Record<string, unknown> | null): string {
 }
 
 .admin-audit__meta {
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   color: var(--color-ink-soft);
   margin-top: 2px;
   font-family: monospace;
@@ -322,7 +322,7 @@ function formatChanges(changes: Record<string, unknown> | null): string {
 
 .admin-audit__toggle {
   margin-top: 6px;
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
 }
 
 .admin-audit__details {
@@ -330,7 +330,7 @@ function formatChanges(changes: Record<string, unknown> | null): string {
   padding: var(--space-3);
   background: var(--color-bg);
   border-radius: var(--radius-sm);
-  font-size: 0.78rem;
+  font-size: max(0.78rem, 13px);
   overflow-x: auto;
   color: var(--color-ink-muted);
 }
@@ -340,13 +340,13 @@ function formatChanges(changes: Record<string, unknown> | null): string {
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
   color: var(--color-ink-muted);
 }
 
 .admin-audit__pagination .button {
   padding: 8px 18px;
-  font-size: 0.85rem;
+  font-size: max(0.85rem, 13px);
 }
 
 /* Celular: filtros em duas colunas e compactos — antes ocupavam a primeira
