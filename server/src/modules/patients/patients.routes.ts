@@ -32,6 +32,9 @@ patientsRouter.get(
     const { buffer, mimeType } = await getPatientPhotoFile(req.tenant.id, req.params.photoId);
     res.setHeader('Content-Type', mimeType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
+    // O painel (noelycerqueira.com.br) exibe a foto vinda de api.noelycerqueira.com.br;
+    // o padrão do helmet (same-origin) fazia o navegador descartar a imagem.
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
     res.send(buffer);
   }),
 );
@@ -49,6 +52,7 @@ patientsRouter.get(
     );
     res.setHeader('Content-Type', mimeType);
     res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
     if (fileName) res.setHeader('Content-Disposition', `inline; filename="${fileName.replace(/"/g, '')}"`);
     res.send(buffer);
   }),

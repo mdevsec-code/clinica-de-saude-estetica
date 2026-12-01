@@ -60,6 +60,21 @@ function rememberSent(tenantId: string, sent: proto.IWebMessageInfo | undefined)
 }
 const logger = pino({ level: 'warn' }).child({ module: 'whatsapp' });
 
+// Contagem de pedidos de reenvio por mensagem, compartilhada entre
+// reconexões: sem isto cada socket novo recomeçava do zero e a mesma mensagem
+// indecifrável era pedida de novo a cada queda.
+const retryCounts = new Map<string, number>();
+const msgRetryCounterCache = {
+  get: (key: string) => retryCounts.get(key),
+  set: (key: string, value: number) => {
+    retryCounts.set(key, value);
+    if (retryCounts.size > SENT_CACHE_LIMIT) retryCounts.delete(retryCounts.keys().next().value!);
+    return true;
+  },
+  del: (key: string) => (retryCounts.delete(key) ? 1 : 0),
+  flushAll: () => retryCounts.clear(),
+};
+
 const SESSION_ROOT = env.WHATSAPP_SESSION_DIR ?? path.resolve(__dirname, '../../../.whatsapp-session');
 
 // Mensagens mais antigas que isto não disparam resposta: ao reconectar, o
@@ -151,6 +166,7 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
     syncFullHistory: false,
     printQRInTerminal: false,
     getMessage: async (key) => (key.id ? sentMessages.get(`${tenantId}:${key.id}`) : undefined),
+    msgRetryCounterCache: msgRetryCounterCache as never,
   });
   conn.socket = socket;
 
@@ -218,6 +234,9 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
   });
 
   socket.ev.on('connection.update', async (update) => {
+    // Evento atrasado de um socket já substituído não pode zerar o atual nem
+    // agendar outra reconexão (dois sockets com a mesma sessão se derrubam).
+    if (conn.socket !== socket) return;
     if (update.qr) {
       conn.status = 'qr';
       conn.qrDataUrl = await QRCode.toDataURL(update.qr, { margin: 1, width: 320 });
@@ -295,6 +314,7 @@ export function phoneKey(raw: string) {
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const SEND_TIMEOUT_MS = 60_000;
 
 // Fila por clínica: um envio por vez, com 3 a 6 segundos entre mensagens —
 // rajadas instantâneas de mensagens automáticas são o padrão que mais leva
@@ -302,7 +322,13 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 function enqueue<T>(tenantId: string, task: () => Promise<T>): Promise<T> {
   const conn = getConnection(tenantId);
   const run = conn.queue.then(async () => {
-    const result = await task();
+    // Um envio que nunca responde (sessão travada) não pode prender a fila
+    // inteira: falha e o próximo segue. As varreduras da automação reenviam.
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('WhatsApp não respondeu ao envio.')), SEND_TIMEOUT_MS);
+    });
+    const result = await Promise.race([task(), timeout]).finally(() => clearTimeout(timer));
     await sleep(3000 + Math.random() * 3000);
     return result;
   });
@@ -322,7 +348,12 @@ export async function sendWhatsappText(tenantId: string, phone: string, text: st
     // onWhatsApp resolve o identificador real do contato — no Brasil, contas
     // antigas às vezes estão registradas SEM o 9º dígito do celular, e
     // mandar para o número "como digitado" falharia em silêncio.
-    const [result] = (await socket.onWhatsApp(toE164Digits(phone))) ?? [];
+    // undefined = a consulta falhou (tentar de novo depois); lista vazia = o
+    // número não tem WhatsApp. Antes as duas viravam "não tem WhatsApp" e a
+    // automação marcava a mensagem como resolvida para sempre.
+    const results = await socket.onWhatsApp(toE164Digits(phone));
+    if (!results) throw new Error('Não foi possível consultar o WhatsApp agora.');
+    const [result] = results;
     if (!result?.exists) throw new Error('Este número não tem WhatsApp.');
     rememberSent(tenantId, await socket.sendMessage(result.jid, { text }));
   });
