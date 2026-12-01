@@ -51,6 +51,8 @@ const connections = new Map<string, TenantConnection>();
 // chegam em segundos/minutos, então basta — gravar em disco se voltar a
 // aparecer "Aguardando" logo depois de deploys.
 const SENT_CACHE_LIMIT = 1000;
+const STUCK_AFTER_MS = 3 * 60_000;
+let lastWatchdogRestart = 0;
 const sentMessages = new Map<string, proto.IMessage>();
 
 function rememberSent(tenantId: string, sent: proto.IWebMessageInfo | undefined) {
@@ -179,6 +181,28 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
   conn.socket = socket;
 
   socket.ev.on('creds.update', saveCreds);
+
+  // Vigia de sessão "surda": chegou mensagem do WhatsApp e, 3 min depois, o
+  // Baileys ainda não processou nenhuma — a fila interna travou. Sem isto a
+  // sessão ficava parada até o WhatsApp derrubar a conexão (~50 min, em
+  // 01/12/2026 das 02:43 às 03:32 nada foi processado). Reconectar zera a fila.
+  // No máximo uma vez a cada 10 min, para não virar ciclo de reconexão.
+  let unprocessedSince = 0;
+  socket.ws.on('CB:message', () => {
+    if (!unprocessedSince) unprocessedSince = Date.now();
+  });
+  socket.ev.on('messages.upsert', () => {
+    unprocessedSince = 0;
+  });
+  const watchdog = setInterval(() => {
+    if (conn.socket !== socket) return clearInterval(watchdog);
+    if (!unprocessedSince || Date.now() - unprocessedSince < STUCK_AFTER_MS) return;
+    if (Date.now() - lastWatchdogRestart < 10 * 60_000) return;
+    lastWatchdogRestart = Date.now();
+    unprocessedSince = 0;
+    logger.warn({ tenantId }, 'WhatsApp: sessão parada (mensagens sem processar), reconectando');
+    socket.end(new Error('Sessão parada'));
+  }, 15_000);
 
   // type 'append' também conta: é como o WhatsApp entrega o que chegou
   // enquanto a conexão estava caindo/voltando (o servidor reconecta várias
