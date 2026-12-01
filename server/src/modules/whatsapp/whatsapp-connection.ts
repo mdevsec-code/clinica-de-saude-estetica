@@ -151,12 +151,15 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   await chmod(dir, 0o700).catch(() => undefined);
   const { state, saveCreds } = await baileys.useMultiFileAuthState(dir);
-  // Sem tempo-limite, uma conexão parada com o GitHub travava aqui para sempre
-  // e o WhatsApp nunca reconectava (só "Conectar" de novo no painel). Com erro
-  // ou tempo esgotado, o Baileys usa a versão embutida.
-  const { version } = await baileys
-    .fetchLatestBaileysVersion({ timeout: 10_000, signal: AbortSignal.timeout(10_000) })
-    .catch(() => ({ version: undefined }));
+  // Versão do WhatsApp Web: lida do próprio web.whatsapp.com (a lista do
+  // GitHub do Baileys fica para trás e o WhatsApp recusa versão velha com 405 —
+  // a clínica ficou horas fora em 01/12/2026 por isso). Tempo-limite porque
+  // uma conexão parada aqui travava a reconexão para sempre.
+  const fetchOpts = () => ({ timeout: 10_000, signal: AbortSignal.timeout(10_000) });
+  const web = await baileys.fetchLatestWaWebVersion(fetchOpts()).catch(() => undefined);
+  const { version } = web?.isLatest
+    ? web
+    : await baileys.fetchLatestBaileysVersion(fetchOpts()).catch(() => ({ version: undefined }));
 
   // Só depois da preparação: se a pasta da sessão falhar acima, o status
   // continua "disconnected" e o painel mostra o erro em vez de travar em
@@ -256,6 +259,7 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
       conn.socket = null;
       conn.qrDataUrl = null;
       const statusCode = (update.lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
+      logger.warn({ tenantId, statusCode, reason: update.lastDisconnect?.error?.message }, 'WhatsApp: conexão fechada');
       if (statusCode === baileys.DisconnectReason.loggedOut) {
         // Desconectado pelo celular ("Aparelhos conectados" > sair): a
         // sessão salva não serve mais — apaga para o próximo "Conectar"
