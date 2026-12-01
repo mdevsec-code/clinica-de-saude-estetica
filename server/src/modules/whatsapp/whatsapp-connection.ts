@@ -207,6 +207,14 @@ async function openSocket(tenantId: string): Promise<void> {
 
   socket.ev.on('creds.update', saveCreds);
 
+  // O WhatsApp entrega status dos contatos (stories) como <status>, que o
+  // Baileys 7.0.0-rc14 não confirma: ~50 min depois o servidor derrubava a
+  // conexão ("stream errored out" com <ack class="status">, 01/12/2026 14:39).
+  // Confirmação simples, sem código de erro (issue #2858 do Baileys).
+  socket.ws.on('CB:status', (node: Parameters<typeof socket.sendMessageAck>[0]) => {
+    socket.sendMessageAck(node).catch((err) => logger.warn({ err, tenantId }, 'WhatsApp: falha ao confirmar status'));
+  });
+
   // Vigia de sessão "surda": chegou mensagem do WhatsApp e, 3 min depois, o
   // Baileys ainda não processou nenhuma — a fila interna travou. Sem isto a
   // sessão ficava parada até o WhatsApp derrubar a conexão (~50 min, em
