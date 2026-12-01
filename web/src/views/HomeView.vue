@@ -17,6 +17,8 @@ import { instagramLink } from '@/services/settings.service';
 import type { ServiceCategory } from '@/types';
 import { FALLBACK_CATEGORIES } from '@/data/fallback';
 import MarqueeRibbon from '@/components/MarqueeRibbon.vue';
+import SnowDrift from '@/components/SnowDrift.vue';
+import ChristmasLights from '@/components/ChristmasLights.vue';
 import { christmasEnabled, daysUntilChristmasEve } from '@/utils/season';
 import { fetchFreeDaysUntilEve } from '@/services/availability.service';
 
@@ -24,22 +26,18 @@ useHeroIntro('.hero');
 
 const settings = useSettingsStore();
 settings.load();
+const site = useSiteContentStore();
 
 const categories = ref<ServiceCategory[]>([]);
 const motion = useGsapContext();
-// Listeners de hover (tilt/magnético) não são tweens — o gsap.context não
-// os conhece, então saem por aqui.
 let cleanupHovers: Array<() => void> = [];
-onUnmounted(() => cleanupHovers.forEach((fn) => fn()));
 
-// "Como funciona" e "Diferenciais" entram como listas: cada item sobe em
-// sequência quando a lista chega à tela — o título primeiro, depois o
-// texto (a ordem de leitura), nunca o bloco inteiro de uma vez.
+// Listas (passos, diferenciais): cada item sobe em sequência quando a lista
+// chega à tela — título primeiro, depois o texto (a ordem de leitura).
 function animateLists() {
   if (prefersReducedMotion()) return;
   gsap.utils.toArray<HTMLElement>('[data-list-reveal]').forEach((list) => {
-    const items = list.querySelectorAll(':scope > li');
-    gsap.from(items, {
+    gsap.from(list.querySelectorAll(':scope > li'), {
       y: 32,
       opacity: 0,
       duration: 1,
@@ -50,36 +48,18 @@ function animateLists() {
   });
 }
 
-// Profundidade nas fotos: a imagem anda um pouco mais devagar que a janela
-// que a contém enquanto a página rola (scrub preso ao scroll).
+// Profundidade: a foto anda um pouco mais devagar que a janela que a contém.
 function applyPhotoParallax() {
   if (prefersReducedMotion()) return;
-
-  // O zoom de hover da foto usa a propriedade CSS `scale` (não `transform`)
-  // justamente para conviver com este `transform` inline do GSAP.
-  gsap.utils.toArray<HTMLElement>('.specialty-card__media').forEach((media) => {
-    const photo = media.firstElementChild;
-    if (!photo) return;
+  gsap.utils.toArray<HTMLElement>('[data-depth]').forEach((frame) => {
+    const img = frame.querySelector('img');
+    if (!img) return;
     gsap.fromTo(
-      photo,
-      { y: '-8%' },
-      { y: '8%', ease: 'none', scrollTrigger: { trigger: media, start: 'top bottom', end: 'bottom top', scrub: true } },
+      img,
+      { yPercent: -6, scale: 1.12 },
+      { yPercent: 6, scale: 1.04, ease: 'none', scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: true } },
     );
   });
-
-  const featuredImg = document.querySelector('.featured__photo img');
-  if (featuredImg) {
-    gsap.fromTo(
-      featuredImg,
-      { scale: 1.16, yPercent: -5 },
-      {
-        scale: 1.02,
-        yPercent: 5,
-        ease: 'none',
-        scrollTrigger: { trigger: '.featured', start: 'top bottom', end: 'bottom top', scrub: true },
-      },
-    );
-  }
 }
 
 onMounted(async () => {
@@ -91,9 +71,7 @@ onMounted(async () => {
   }
   loadNatalDays();
 
-  // Tudo abaixo depende de conteúdo alimentado pela API (cards de
-  // especialidade, o bloco de destaque): só existe no DOM depois que os
-  // v-if liberam, então roda depois de um nextTick.
+  // Depende de conteúdo da API (cards, destaque): só existe depois dos v-if.
   await nextTick();
   motion.run(() => {
     applyScrollReveal('.home');
@@ -102,50 +80,77 @@ onMounted(async () => {
     animateLists();
     applyPhotoParallax();
   });
-  // Só nos cartões de Especialidades (o resto do site não tem efeito de mouse).
   cleanupHovers = [applyTiltHover('.specialties', '.specialty-card', 4)];
   refreshScroll();
 });
 
-// --- Natal: faixa verde-pinheiro com os dias que ainda têm horário livre até
-// a véspera (agenda real, /availability/days). O dourado é o da limpeza de
-// pele com máscara de ouro, um procedimento da própria clínica.
-const site = useSiteContentStore();
+// --- Natal --------------------------------------------------------------
+// Na temporada o topo vira noite (verde-pinheiro, luzinhas, neve acumulada) e
+// entra a seção do calendário de dezembro com os dias livres reais.
 const daysToEve = daysUntilChristmasEve();
-const showNatal = computed(() => christmasEnabled(site.get('season.natal')) && daysToEve > 0);
+const natal = computed(() => christmasEnabled(site.get('season.natal')));
+const showNatalBand = computed(() => natal.value && daysToEve > 0);
 const natalPhoto = computed(
   () => assetUrl(categories.value.find((c) => c.slug === 'limpeza-de-pele')?.imageUrl ?? '/services/limpeza-de-pele.jpg'),
 );
 const natalFreeDays = ref<string[] | null>(null);
-// "Ter 1", "Qua 2"… (todos de dezembro, então o mês fica implícito).
-const weekdayFormat = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
-const natalDayLabels = computed(() =>
-  (natalFreeDays.value ?? []).slice(0, 8).map((iso) => {
-    const date = new Date(`${iso}T12:00:00`);
-    const weekday = weekdayFormat.format(date).replace('.', '');
-    return `${weekday[0].toUpperCase()}${weekday.slice(1)} ${date.getDate()}`;
-  }),
-);
 
 async function loadNatalDays() {
   // Serviço de referência: o primeiro do destaque (o mais procurado).
   const serviceId = categories.value.find((c) => c.featured)?.services?.[0]?.id ?? categories.value[0]?.services?.[0]?.id;
-  if (!showNatal.value || !serviceId) return;
+  if (!showNatalBand.value || !serviceId) return;
   try {
     natalFreeDays.value = await fetchFreeDaysUntilEve(serviceId);
   } catch {
-    natalFreeDays.value = null; // sem a agenda, a faixa mostra só o botão
+    natalFreeDays.value = null; // sem a agenda, o calendário fica sem marcação
   }
 }
 
-// Harmonização é o carro-chefe confirmado pela própria clínica — ganha uma
-// seção de destaque só dela, logo depois do hero.
+// Contagem regressiva até a véspera (24/12, 00h), atualizada a cada 30 s.
+const now = ref(Date.now());
+const tick = setInterval(() => (now.value = Date.now()), 30_000);
+onUnmounted(() => {
+  clearInterval(tick);
+  cleanupHovers.forEach((fn) => fn());
+});
+const countdown = computed(() => {
+  const eve = new Date(new Date(now.value).getFullYear(), 11, 24).getTime();
+  const ms = Math.max(0, eve - now.value);
+  return [
+    { value: Math.floor(ms / 86_400_000), label: 'dias' },
+    { value: Math.floor(ms / 3_600_000) % 24, label: 'horas' },
+    { value: Math.floor(ms / 60_000) % 60, label: 'minutos' },
+  ];
+});
+
+// Calendário de dezembro: semanas de domingo a sábado; cada dia sabe se já
+// passou, se tem horário livre (agenda real), ou se é véspera/Natal.
+const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const december = computed(() => {
+  const today = new Date(now.value);
+  const year = today.getFullYear();
+  const free = new Set(natalFreeDays.value ?? []);
+  const lead = new Date(year, 11, 1).getDay();
+  const cells: Array<{ day: number; iso: string; past: boolean; free: boolean; special: string | null } | null> = Array(lead).fill(null);
+  for (let day = 1; day <= 31; day++) {
+    const iso = `${year}-12-${String(day).padStart(2, '0')}`;
+    const past = today.getMonth() === 11 && day < today.getDate();
+    cells.push({ day, iso, past, free: free.has(iso), special: day === 24 ? 'Véspera' : day === 25 ? 'Natal' : null });
+  }
+  return cells;
+});
+const nextFreeLabel = computed(() => {
+  const first = natalFreeDays.value?.[0];
+  if (!first) return null;
+  const date = new Date(`${first}T12:00:00`);
+  const isToday = first === new Date(now.value).toISOString().slice(0, 10);
+  if (isToday) return 'hoje';
+  return new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric' }).format(date);
+});
+
+// --- Conteúdo -------------------------------------------------------------
 const featuredCategory = computed(() => categories.value.find((c) => c.featured) ?? null);
-
 const igHref = computed(() => (settings.data?.instagram ? instagramLink(settings.data.instagram) : null));
-
-// Mesmas fotos reais das categorias, reaproveitadas na prévia do Instagram
-// em vez de fabricar conteúdo.
 const igPreviewPhotos = computed(() =>
   categories.value
     .map((c) => assetUrl(c.imageUrl))
@@ -169,30 +174,33 @@ const marqueeItems = computed(() =>
     .map((w) => w.trim())
     .filter(Boolean),
 );
-
 const differentials = computed(() =>
   [1, 2, 3].map((n) => ({ title: site.get(`home.why${n}Title`), text: site.get(`home.why${n}Text`) })),
 );
-
-// Ordem real (é um passo a passo), então lista ordenada de verdade — mas a
-// ordem é dita pela posição e pelas palavras, não por "01 / 02 / 03".
+// Passo a passo real: lista ordenada, ordem dita pela posição e pelas palavras.
 const steps = computed(() =>
   [1, 2, 3].map((n) => ({ title: site.get(`home.step${n}Title`), text: site.get(`home.step${n}Text`) })),
 );
 </script>
 
 <template>
-  <div class="home">
-    <!-- Hero: o título diz o que é; a frase logo abaixo diz quem, onde e
-         como. A foto da Noely ocupa a metade direita da primeira tela. -->
-    <section class="hero">
+  <div class="home" :class="{ 'home--natal': natal }">
+    <!-- Topo. Na temporada vira noite: verde-pinheiro, luzinhas douradas ao
+         fundo, a foto da Noely no arco com fio dourado desenhado em volta, um
+         cartão com o próximo dia livre e neve acumulada na borda de baixo. -->
+    <section class="hero" :class="{ 'hero--night': natal }">
+      <ChristmasLights v-if="natal" />
       <div class="container hero__grid">
         <div class="hero__text">
           <h1 class="hero__title">{{ site.get('home.heroTitle') }}</h1>
           <p class="hero__lead" data-hero-fade>{{ site.get('home.heroLead') }}</p>
           <div class="hero__actions" data-hero-fade>
-            <RouterLink to="/agendar" class="button button--primary">{{ site.get('home.primaryCta') }}</RouterLink>
-            <RouterLink to="/servicos" class="button button--ghost">{{ site.get('home.secondaryCta') }}</RouterLink>
+            <RouterLink to="/agendar" class="button" :class="natal ? 'button--gold' : 'button--primary'">
+              {{ site.get('home.primaryCta') }}
+            </RouterLink>
+            <RouterLink to="/servicos" class="button" :class="natal ? 'button--night' : 'button--ghost'">
+              {{ site.get('home.secondaryCta') }}
+            </RouterLink>
           </div>
           <dl class="hero__facts" data-hero-fade>
             <div v-if="categories.length">
@@ -209,77 +217,124 @@ const steps = computed(() =>
             </div>
           </dl>
         </div>
+
         <figure class="hero__photo-wrap">
+          <div class="hero__frame">
+          <div class="hero__arch-bg" aria-hidden="true" />
           <div class="hero__photo" data-parallax>
             <img :src="assetUrl(site.get('home.heroPhoto'))" :alt="site.get('home.heroCaption')" />
+          </div>
+          <svg class="hero__arch-line" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M6 500 V200 A194 194 0 0 1 394 200 V500" />
+          </svg>
+          </div>
+          <div v-if="showNatalBand" class="hero__badge">
+            <span class="hero__badge-title">Agenda de dezembro aberta</span>
+            <span class="hero__badge-text">
+              {{ nextFreeLabel ? `Próximo horário livre: ${nextFreeLabel}` : 'Garanta seu horário antes do Natal' }}
+            </span>
           </div>
           <figcaption class="hero__caption">{{ site.get('home.heroCaption') }}</figcaption>
         </figure>
       </div>
+      <SnowDrift v-if="natal" :ground="showNatalBand ? 'var(--color-bg)' : 'var(--color-rose-100)'" />
     </section>
 
-    <!-- Natal (1/12 a 6/1): campo verde-pinheiro; a contagem e os dias livres
-         vêm da agenda real. Sem a agenda, fica o título, o texto e o botão. -->
-    <section v-if="showNatal" class="natal">
-      <div class="container natal__grid" data-reveal>
-        <div class="natal__text">
+    <!-- Natal: contagem regressiva ao vivo e o calendário de dezembro com os
+         dias que ainda têm horário (agenda real). -->
+    <section v-if="showNatalBand" class="natal">
+      <div class="container natal__grid">
+        <div class="natal__text" data-reveal>
           <h2 class="natal__title" data-split>{{ site.get('home.natalTitle') }}</h2>
           <p class="natal__lead">{{ site.get('home.natalText') }}</p>
-          <p class="natal__count">
-            <strong>{{ daysToEve }}</strong>
-            <span>{{ daysToEve === 1 ? 'dia' : 'dias' }} até a véspera de Natal</span>
-          </p>
-          <div v-if="natalFreeDays" class="natal__days">
-            <h3 class="natal__days-title">
-              {{ natalFreeDays.length ? 'Dias com horário livre' : 'A agenda até o Natal está cheia' }}
-            </h3>
-            <ul v-if="natalDayLabels.length" class="natal__day-list">
-              <li v-for="label in natalDayLabels" :key="label">
-                <RouterLink to="/agendar" class="natal__day">{{ label }}</RouterLink>
-              </li>
-            </ul>
+          <div class="natal__countdown" role="timer" aria-label="Tempo até a véspera de Natal">
+            <div v-for="unit in countdown" :key="unit.label" class="natal__unit">
+              <strong>{{ String(unit.value).padStart(2, '0') }}</strong>
+              <span>{{ unit.label }}</span>
+            </div>
           </div>
-          <RouterLink to="/agendar" class="button button--gold">Escolher meu horário</RouterLink>
+          <p class="natal__count-note">até a véspera de Natal</p>
+          <RouterLink to="/agendar" class="button button--primary">Escolher meu horário</RouterLink>
         </div>
-        <figure class="natal__photo">
-          <img :src="natalPhoto" alt="Limpeza de pele com máscara de ouro na clínica" loading="lazy" decoding="async" />
-        </figure>
+
+        <div class="natal__calendar-wrap" data-reveal>
+          <figure class="natal__photo" data-depth>
+            <img :src="natalPhoto" alt="Limpeza de pele com máscara de ouro na clínica" loading="lazy" decoding="async" />
+          </figure>
+          <div class="calendar">
+            <div class="calendar__head">
+              <h3>Dezembro</h3>
+              <span class="calendar__legend"><i class="calendar__dot" aria-hidden="true" /> com horário livre</span>
+            </div>
+            <ol class="calendar__grid">
+              <li v-for="(w, i) in WEEKDAYS" :key="`w${i}`" class="calendar__weekday" aria-hidden="true">{{ w }}</li>
+              <template v-for="(cell, i) in december" :key="i">
+                <li v-if="!cell" class="calendar__empty" aria-hidden="true" />
+                <li v-else>
+                  <RouterLink
+                    v-if="cell.free && !cell.past"
+                    to="/agendar"
+                    class="calendar__day calendar__day--free"
+                    :class="{ 'calendar__day--special': cell.special }"
+                    :aria-label="`${cell.day} de dezembro, com horário livre`"
+                  >
+                    {{ cell.day }}
+                  </RouterLink>
+                  <span
+                    v-else
+                    class="calendar__day"
+                    :class="{ 'calendar__day--past': cell.past, 'calendar__day--special': cell.special }"
+                    :title="cell.special ?? undefined"
+                  >
+                    {{ cell.day }}
+                  </span>
+                </li>
+              </template>
+            </ol>
+            <p v-if="natalFreeDays && !natalFreeDays.length" class="calendar__full">
+              A agenda até a véspera está cheia — chame a clínica no WhatsApp para encaixes.
+            </p>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Destaque: o carro-chefe em campo rosé, foto grande à esquerda. -->
+    <!-- Destaque: o carro-chefe em campo rosé, foto grande com moldura
+         dourada deslocada. -->
     <section v-if="featuredCategory" class="featured">
       <div class="container featured__grid" data-reveal>
-        <div class="featured__photo">
+        <figure class="featured__photo" data-depth>
           <img v-if="featuredCategory.imageUrl" :src="assetUrl(featuredCategory.imageUrl)" :alt="featuredCategory.name" loading="lazy" decoding="async" />
-        </div>
+        </figure>
         <div class="featured__text">
           <h2 class="featured__title" data-split>{{ featuredCategory.name }}</h2>
           <p class="featured__description">{{ site.get('home.featuredText') }}</p>
+          <p class="featured__meta">{{ featuredCategory.services.length }} procedimentos nesta especialidade</p>
           <RouterLink to="/agendar" class="button button--primary">{{ site.get('home.featuredCta') }}</RouterLink>
         </div>
       </div>
     </section>
 
-    <!-- Sobre: campo escuro, título à esquerda, a frase da clínica em tipo
-         grande à direita. -->
+    <!-- Sobre: campo escuro, retrato e a frase da clínica em serifada grande. -->
     <section class="about">
+      <ChristmasLights v-if="natal" />
       <div class="container about__grid" data-reveal>
-        <figure class="about__photo">
+        <figure class="about__photo" data-depth>
           <img :src="assetUrl(site.get('home.aboutPhoto'))" alt="Noely Cerqueira no consultório" loading="lazy" decoding="async" />
         </figure>
         <div class="about__text">
           <h2 data-split>{{ site.get('home.aboutTitle') }}</h2>
-          <p class="about__statement">{{ site.get('home.aboutText') }}</p>
+          <blockquote class="about__statement">{{ site.get('home.aboutText') }}</blockquote>
+          <p class="about__signature">Noely Cerqueira</p>
         </div>
       </div>
     </section>
 
     <section v-if="categories.length" class="specialties-section">
       <div class="container">
-        <div class="specialties__heading">
+        <div class="section-head">
           <h2 data-split>Especialidades</h2>
-          <p class="specialties__lead" data-reveal>{{ site.get('home.specialtiesLead') }}</p>
+          <p class="section-head__lead" data-reveal>{{ site.get('home.specialtiesLead') }}</p>
         </div>
         <div class="specialties">
           <RouterLink
@@ -293,7 +348,13 @@ const steps = computed(() =>
               <span class="specialty-card__photo" :style="{ backgroundImage: `url(${assetUrl(category.imageUrl)})` }" />
             </span>
             <span v-if="category.imageUrl" class="specialty-card__scrim" aria-hidden="true" />
-            <span class="specialty-card__name">{{ category.name }}</span>
+            <span class="specialty-card__body">
+              <span class="specialty-card__name">{{ category.name }}</span>
+              <span class="specialty-card__count">
+                {{ category.services.length }} {{ category.services.length === 1 ? 'procedimento' : 'procedimentos' }}
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </span>
+            </span>
           </RouterLink>
         </div>
       </div>
@@ -301,14 +362,16 @@ const steps = computed(() =>
 
     <section v-if="site.get('home.showResults') !== 'não'" class="results">
       <div class="container">
-        <div class="specialties__heading">
+        <div class="section-head">
           <h2 data-split>{{ site.get('home.resultsTitle') }}</h2>
-          <p class="specialties__lead" data-reveal>{{ site.get('home.resultsLead') }}</p>
+          <p class="section-head__lead" data-reveal>{{ site.get('home.resultsLead') }}</p>
         </div>
         <ul class="results__grid">
-          <li v-for="item in results" :key="item.src" class="results__item">
-            <video v-if="item.video" :src="`${item.src}#t=${item.poster ?? 0.5}`" controls muted playsinline preload="metadata" :aria-label="item.label" />
-            <img v-else :src="item.src" :alt="`${item.label}: ${item.note.toLowerCase()}`" loading="lazy" decoding="async" />
+          <li v-for="item in results" :key="item.src" class="results__item" data-reveal>
+            <div class="results__frame">
+              <video v-if="item.video" :src="`${item.src}#t=${item.poster ?? 0.5}`" controls muted playsinline preload="metadata" :aria-label="item.label" />
+              <img v-else :src="item.src" :alt="`${item.label}: ${item.note.toLowerCase()}`" loading="lazy" decoding="async" />
+            </div>
             <p class="results__caption"><strong>{{ item.label }}</strong> {{ item.note }}</p>
           </li>
         </ul>
@@ -318,13 +381,14 @@ const steps = computed(() =>
     <MarqueeRibbon :key="marqueeItems.join('|')" :items="marqueeItems" />
 
     <section v-if="site.get('home.showSteps') !== 'não'" class="steps">
-      <div class="container steps__grid">
-        <div class="steps__heading">
+      <div class="container">
+        <div class="section-head section-head--action">
           <h2 data-split>Como funciona o agendamento</h2>
-          <RouterLink to="/agendar" class="button button--primary steps__cta">Agendar atendimento</RouterLink>
+          <RouterLink to="/agendar" class="button button--primary">Agendar atendimento</RouterLink>
         </div>
         <ol class="steps__list" data-list-reveal>
-          <li v-for="step in steps" :key="step.title">
+          <li v-for="step in steps" :key="step.title" class="steps__item">
+            <span class="steps__marker" aria-hidden="true" />
             <h3>{{ step.title }}</h3>
             <p>{{ step.text }}</p>
           </li>
@@ -333,10 +397,12 @@ const steps = computed(() =>
     </section>
 
     <section v-if="site.get('home.showValues') !== 'não'" class="values">
-      <div class="container values__grid">
-        <h2 data-split>Por que a Noely</h2>
+      <div class="container">
+        <div class="section-head">
+          <h2 data-split>Por que a Noely</h2>
+        </div>
         <ul class="values__list" data-list-reveal>
-          <li v-for="item in differentials" :key="item.title">
+          <li v-for="item in differentials" :key="item.title" class="values__item">
             <h3>{{ item.title }}</h3>
             <p>{{ item.text }}</p>
           </li>
@@ -346,72 +412,92 @@ const steps = computed(() =>
 
     <section v-if="igHref && site.get('home.showInstagram') !== 'não'" class="instagram">
       <div class="container">
-        <!-- Sem data-reveal: as configurações (o @ do Instagram) chegam da API
-             depois que as entradas da página já foram preparadas — um card
-             que nasce oculto ficaria oculto para sempre. -->
+        <!-- Sem data-reveal: o @ chega da API depois que as entradas foram
+             preparadas — um card que nasce oculto ficaria oculto para sempre. -->
         <a :href="igHref" target="_blank" rel="noopener" class="instagram-card">
           <div v-if="igPreviewPhotos.length" class="instagram-card__grid" aria-hidden="true">
-            <span
-              v-for="(photo, i) in igPreviewPhotos"
-              :key="i"
-              class="instagram-card__cell"
-              :style="{ backgroundImage: `url(${photo})` }"
-            />
+            <span v-for="(photo, i) in igPreviewPhotos" :key="i" class="instagram-card__cell" :style="{ backgroundImage: `url(${photo})` }" />
           </div>
           <div class="instagram-card__text">
             <h2 class="instagram-card__handle">{{ settings.data?.instagram }}</h2>
             <p>{{ site.get('home.instagramText') }}</p>
-            <span class="button button--light instagram-card__cta">Seguir no Instagram</span>
+            <span class="button button--light">Seguir no Instagram</span>
           </div>
         </a>
       </div>
     </section>
 
-    <section class="cta-final" data-reveal>
+    <section class="cta-final" :class="{ 'cta-final--night': natal }" data-reveal>
+      <ChristmasLights v-if="natal" />
       <div class="container cta-final__inner">
-        <h2 data-split>{{ site.get('home.ctaTitle') }}</h2>
-        <RouterLink to="/agendar" class="button button--light">Agendar atendimento</RouterLink>
+        <div>
+          <h2 data-split>{{ natal ? 'Boas festas, com a sua melhor versão' : site.get('home.ctaTitle') }}</h2>
+          <p v-if="natal" class="cta-final__note">A equipe da Clínica Noely Cerqueira deseja a você um Natal lindo.</p>
+        </div>
+        <RouterLink to="/agendar" class="button" :class="natal ? 'button--gold' : 'button--light'">Agendar atendimento</RouterLink>
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
-/* Campos de cor chapados, um por seção, sem degradê entre eles — creme
-   (--color-bg), rosé claro, marrom escuro, rosé escuro. A troca de campo é
-   o que separa as seções; nenhuma linha, sombra ou brilho faz isso. */
+/* Escala de espaço da página: uma só, usada por todas as seções.
+   --section-y: entre seções (72px no celular → 152px no desktop largo).
+   --head-gap: do título da seção ao conteúdo. */
+.home {
+  --section-y: clamp(72px, 7vw + 40px, 152px);
+  --head-gap: clamp(32px, 2vw + 24px, 56px);
+}
 
-/* --- Hero --- */
-.hero {
+h2 {
+  font-size: var(--text-h2);
+}
+
+section {
   position: relative;
+}
+
+/* ========== Topo ========== */
+.hero {
   overflow: hidden;
-  padding-block: var(--space-7) var(--space-9);
+  padding-block: clamp(32px, 3vw + 16px, 64px) var(--section-y);
   background: var(--color-bg);
 }
 
+/* Noite de Natal: pinheiro com um brilho vinho no alto à direita (atrás da
+   foto) — o único degradê, para dar profundidade de céu. */
+.hero--night {
+  background:
+    radial-gradient(60% 70% at 78% 30%, rgba(111, 58, 65, 0.55) 0%, rgba(111, 58, 65, 0) 70%),
+    var(--color-dusk-900);
+  color: #fff;
+  padding-bottom: calc(var(--section-y) + 40px);
+}
+
 .hero__grid {
+  position: relative;
+  z-index: 3;
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-8);
   align-items: center;
 }
 
 .hero__title {
-  /* Cabe "Micropigmentação" inteira numa linha em qualquer largura (antes
-     quebrava no meio da palavra no computador). */
-  font-size: clamp(2.5rem, 3.4vw + 1.1rem, 4.7rem);
+  font-size: clamp(2.5rem, 3.4vw + 1.1rem, 4.9rem);
   font-weight: 350;
   font-variation-settings: 'SOFT' 80, 'opsz' 144;
   letter-spacing: -0.03em;
-  /* splitHeroTitle (useSplitReveal.ts) usa mask:'lines' — o line-height
-     precisa deixar caber o acento do "É" e o pé do "ç"/"g". */
   line-height: 1.04;
   overflow-wrap: normal;
   hyphens: manual;
   margin-bottom: var(--space-5);
   perspective: 700px;
-  /* Nasce oculto: splitHeroTitle volta a mostrar no instante do split,
-     depois da cortina de abertura (ver useHeroIntro). */
+  /* Nasce oculto: splitHeroTitle mostra no instante do split (useHeroIntro). */
   opacity: 0;
+}
+
+.hero--night .hero__title {
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -421,11 +507,14 @@ const steps = computed(() =>
 }
 
 .hero__lead {
-  color: var(--color-ink);
   font-size: 1.4rem;
-  line-height: 1.5;
+  line-height: 1.55;
   max-width: 34ch;
   margin-bottom: var(--space-6);
+}
+
+.hero--night .hero__lead {
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .hero__actions {
@@ -434,8 +523,8 @@ const steps = computed(() =>
   gap: var(--space-3);
 }
 
-/* Fatos: o número/nome em serifada grande, a explicação logo abaixo —
-   separados por espaço, sem fio entre eles. */
+/* Fatos: número/nome em serifada, explicação embaixo; separados por espaço
+   e, na noite, por um fio dourado à esquerda de cada um. */
 .hero__facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, auto));
@@ -458,31 +547,50 @@ const steps = computed(() =>
   color: var(--color-ink-muted);
 }
 
-.hero__photo-wrap {
-  position: relative;
-  margin: 0;
-  justify-self: stretch;
+.hero--night .hero__facts > div {
+  padding-left: var(--space-4);
+  border-left: 1px solid rgba(199, 157, 79, 0.45);
 }
 
-/* Deslocamento de profundidade com o cursor (useHeroIntro.ts escreve
-   --px/--py via gsap.quickTo) — na propriedade `translate`, que se soma ao
-   transform da saída de scroll sem anulá-lo. */
+.hero--night .hero__facts dt {
+  color: var(--color-gold-500);
+}
+
+.hero--night .hero__facts dd {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Foto em arco: fundo rosé deslocado atrás, a foto, o fio dourado desenhado
+   em volta (drawSVG em useHeroIntro) e o cartão flutuante. */
 .hero__photo-wrap {
+  position: relative;
+  margin: 0 auto;
+  width: min(100% - 48px, 440px);
   translate: calc(var(--px, 0) * 1px) calc(var(--py, 0) * 1px);
 }
 
-/* A foto em arco ocupa a metade direita da primeira tela: é a pessoa
-   por trás da clínica, o maior argumento da página. */
+.hero__frame {
+  position: relative;
+}
+
+/* Arco de fundo deslocado para a direita e para baixo da foto. */
+.hero__arch-bg {
+  position: absolute;
+  inset: 32px -24px 0 32px;
+  border-radius: 999px 999px 0 0;
+  background: var(--color-rose-100);
+}
+
+.hero--night .hero__arch-bg {
+  background: rgba(199, 157, 79, 0.16);
+}
+
 .hero__photo {
-  width: 100%;
-  max-width: 560px;
-  margin-inline: auto;
+  position: relative;
   aspect-ratio: 4 / 5;
   border-radius: 999px 999px 0 0;
   overflow: hidden;
   background: var(--color-surface-muted);
-  /* Mesmo estado inicial da timeline do hero (clip-path) — sem isso a foto
-     aparecia pronta por um instante antes de se revelar. */
   clip-path: inset(100% 0% 0% 0%);
 }
 
@@ -496,9 +604,8 @@ const steps = computed(() =>
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 20%;
+  object-position: 50% 18%;
   display: block;
-  /* Respiração lenta da foto: o topo tem vida mesmo com a página parada. */
   animation: hero-breathe 14s ease-in-out infinite alternate;
 }
 
@@ -513,160 +620,286 @@ const steps = computed(() =>
   }
 }
 
-.hero__caption {
-  max-width: 560px;
-  margin: var(--space-3) auto 0;
-  font-size: 1.1rem;
+/* O fio dourado acompanha o arco por fora, com 12px de folga. */
+.hero__arch-line {
+  position: absolute;
+  inset: -12px -12px 0 -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 12px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hero__arch-line path {
+  fill: none;
+  stroke: var(--color-gold-500);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.hero__badge {
+  position: absolute;
+  z-index: 2;
+  left: -24px;
+  bottom: 72px;
+  display: grid;
+  gap: 2px;
+  max-width: 240px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-float);
+}
+
+.hero__badge-title {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  line-height: 1.2;
+  color: var(--color-rose-900);
+}
+
+.hero__badge-text {
+  font-size: max(0.95rem, 13px);
   color: var(--color-ink-muted);
 }
 
-/* --- Natal: campo verde-pinheiro, ouro da máscara de ouro --- */
+.hero__caption {
+  margin: var(--space-3) 0 0;
+  font-size: 1.05rem;
+  color: var(--color-ink-muted);
+  text-align: right;
+}
+
+.hero--night .hero__caption {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* ========== Natal: contagem e calendário ========== */
 .natal {
-  position: relative;
-  padding-block: var(--space-9);
-  background: var(--color-dusk-900);
-  color: #fff;
+  padding-block: var(--section-y);
+  background: var(--color-bg);
 }
 
 .natal__grid {
   display: grid;
-  gap: var(--space-7);
+  gap: var(--space-8);
   align-items: center;
 }
 
 .natal__title {
-  color: #fff;
   margin-bottom: var(--space-4);
 }
 
 .natal__lead {
-  max-width: 38ch;
+  max-width: 40ch;
   font-size: 1.3rem;
   line-height: 1.55;
-  color: rgba(255, 255, 255, 0.9);
   margin-bottom: var(--space-6);
 }
 
-/* A contagem é o número grande da faixa: serifada no dourado. */
-.natal__count {
+/* Contagem: três blocos vinho com números em serifada dourada. */
+.natal__countdown {
   display: flex;
-  align-items: baseline;
   gap: var(--space-3);
-  margin: 0 0 var(--space-6);
 }
 
-.natal__count strong {
+.natal__unit {
+  display: grid;
+  justify-items: center;
+  min-width: 92px;
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-dusk-900);
+  color: #fff;
+}
+
+.natal__unit strong {
   font-family: var(--font-serif);
-  font-size: clamp(4rem, 6vw + 1rem, 7rem);
+  font-size: clamp(2.4rem, 2vw + 1.6rem, 3.4rem);
   font-weight: 350;
-  line-height: 0.9;
-  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--color-gold-500);
 }
 
-.natal__count span {
-  max-width: 14ch;
-  font-size: 1.2rem;
-  line-height: 1.35;
-  color: var(--color-gold-100);
+.natal__unit span {
+  margin-top: 6px;
+  font-size: max(0.9rem, 13px);
+  color: rgba(255, 255, 255, 0.78);
 }
 
-.natal__days {
-  margin-bottom: var(--space-6);
-}
-
-.natal__days-title {
-  font-family: var(--font-body);
+.natal__count-note {
+  margin: var(--space-3) 0 var(--space-6);
+  color: var(--color-ink-muted);
   font-size: 1.05rem;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: var(--space-3);
 }
 
-.natal__day-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.natal__day {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target-min);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--color-dusk-700);
-  color: var(--color-gold-100);
-  font-size: 1.1rem;
-  font-weight: 600;
-  text-decoration: none;
-  transition: background var(--duration-base) var(--ease-premium), color var(--duration-base) var(--ease-premium);
-}
-
-.natal__day:hover,
-.natal__day:focus-visible {
-  background: var(--color-gold-500);
-  color: var(--color-dusk-900);
+/* Calendário num cartão branco, com a foto da máscara de ouro atrás,
+   saindo pelo canto (profundidade). */
+.natal__calendar-wrap {
+  position: relative;
 }
 
 .natal__photo {
+  position: absolute;
+  top: -24px;
+  right: 0;
+  width: 46%;
+  aspect-ratio: 3 / 4;
   margin: 0;
-  aspect-ratio: 4 / 5;
   overflow: hidden;
-  background: var(--color-dusk-800);
+  border-radius: var(--radius-md);
 }
 
 .natal__photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 40%;
   display: block;
 }
 
-/* --- Seções: ritmo comum --- */
-.featured,
-.about,
-.specialties-section,
-.steps,
-.values,
-.instagram,
-.cta-final {
+.calendar {
   position: relative;
-  padding-block: var(--space-9);
+  width: min(100%, 440px);
+  margin-top: 96px;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
 }
 
-h2 {
-  font-size: var(--text-h2);
+.calendar__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
-/* --- Destaque --- */
+.calendar__head h3 {
+  font-family: var(--font-serif);
+  font-size: 1.8rem;
+  font-weight: 400;
+  color: var(--color-rose-900);
+}
+
+.calendar__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: max(0.9rem, 13px);
+  color: var(--color-ink-muted);
+}
+
+.calendar__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-gold-500);
+}
+
+.calendar__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.calendar__weekday {
+  text-align: center;
+  font-size: max(0.85rem, 13px);
+  font-weight: 700;
+  color: var(--color-ink-soft);
+  padding-bottom: var(--space-2);
+}
+
+.calendar__day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: max(1rem, 13px);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.calendar__day--past {
+  color: var(--color-ink-soft);
+  opacity: 0.55;
+}
+
+.calendar__day--free {
+  background: var(--color-gold-100);
+  color: var(--color-dusk-900);
+  font-weight: 700;
+  transition: background var(--duration-base) var(--ease-premium), color var(--duration-base) var(--ease-premium), scale var(--duration-fast) var(--ease-standard);
+}
+
+.calendar__day--free:hover,
+.calendar__day--free:focus-visible {
+  background: var(--color-gold-500);
+  scale: 1.08;
+}
+
+/* Véspera e Natal: anel vinho. */
+.calendar__day--special {
+  box-shadow: inset 0 0 0 1.5px var(--color-rose-700);
+}
+
+.calendar__full {
+  margin: var(--space-4) 0 0;
+  font-size: 1.05rem;
+  color: var(--color-ink-muted);
+}
+
+/* ========== Destaque ========== */
 .featured {
+  padding-block: var(--section-y);
   background: var(--color-rose-100);
   overflow: hidden;
 }
 
 .featured__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-7);
+  gap: var(--space-8);
   align-items: center;
 }
 
+/* Moldura dourada deslocada atrás da foto. */
 .featured__photo {
+  position: relative;
+  margin: 0 var(--space-5) var(--space-5) 0;
   aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: var(--color-rose-300);
+}
+
+.featured__photo::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-5) calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-5);
+  border: 1.5px solid var(--color-gold-500);
+  border-radius: var(--radius-md);
 }
 
 .featured__photo img {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: var(--radius-md);
+}
+
+.featured__photo {
+  overflow: visible;
+}
+
+.featured__photo img {
+  clip-path: inset(0 round var(--radius-md));
 }
 
 .featured__title {
@@ -676,31 +909,44 @@ h2 {
 .featured__description {
   font-size: 1.35rem;
   line-height: 1.55;
-  color: var(--color-ink);
   max-width: 38ch;
+  margin-bottom: var(--space-4);
+}
+
+.featured__meta {
+  font-size: 1.05rem;
+  color: var(--color-rose-700);
+  font-weight: 600;
   margin-bottom: var(--space-6);
 }
 
-/* --- Sobre --- */
+/* ========== Sobre ========== */
 .about {
+  padding-block: var(--section-y);
   background: var(--color-dusk-900);
+  color: #fff;
+  overflow: hidden;
 }
 
 .about__grid {
+  position: relative;
+  z-index: 1;
   display: grid;
-  gap: var(--space-5);
+  gap: var(--space-7);
+  align-items: center;
 }
 
 .about h2 {
   color: #fff;
+  margin-bottom: var(--space-5);
 }
 
 .about__photo {
   margin: 0;
   aspect-ratio: 4 / 5;
-  max-width: 420px;
+  max-width: 440px;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: 999px 999px var(--radius-md) var(--radius-md);
   background: var(--color-dusk-800);
 }
 
@@ -712,97 +958,61 @@ h2 {
   display: block;
 }
 
-.about__text {
-  display: grid;
-  gap: var(--space-5);
-  align-content: center;
-}
-
-/* --- Resultados --- */
-.results {
-  position: relative;
-  padding-block: var(--space-9);
-}
-
-.results__grid {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-3);
-}
-
-@media (min-width: 900px) {
-  .results__grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-.results__item {
-  margin: 0;
-}
-
-.results__item img,
-.results__item video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  border-radius: var(--radius-md);
-  background: var(--color-rose-100);
-}
-
-.results__caption {
-  margin: var(--space-2) 0 0;
-  font-size: max(1rem, 13px);
-  color: var(--color-ink-muted);
-}
-
-.results__caption strong {
-  display: block;
-  color: var(--color-ink);
-}
-
 .about__statement {
-  color: rgba(255, 255, 255, 0.88);
-  max-width: 44ch;
+  position: relative;
+  margin: 0;
+  max-width: 30ch;
   font-family: var(--font-serif);
-  font-size: clamp(1.35rem, 0.9vw + 1rem, 2.1rem);
+  font-size: clamp(1.5rem, 1.1vw + 1.1rem, 2.3rem);
   font-weight: 300;
   font-variation-settings: 'SOFT' 100;
   line-height: 1.35;
+  color: rgba(255, 255, 255, 0.92);
   text-wrap: pretty;
 }
 
-/* --- Especialidades --- */
-.specialties-section {
-  background: var(--color-surface-muted);
+/* Aspas de abertura grandes em dourado. */
+.about__statement::before {
+  content: '“';
+  display: block;
+  height: 0.55em;
+  font-size: 3.2em;
+  line-height: 1;
+  color: var(--color-gold-500);
 }
 
-.specialties__heading {
+.about__signature {
+  margin-top: var(--space-5);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.4rem;
+  color: var(--color-gold-500);
+}
+
+/* ========== Cabeçalho de seção (comum) ========== */
+.section-head {
   display: grid;
   gap: var(--space-4);
-  margin-bottom: var(--space-7);
+  margin-bottom: var(--head-gap);
 }
 
-.specialties__heading h2 {
+.section-head h2 {
   margin: 0;
 }
 
-.specialties__lead {
-  color: var(--color-ink);
+.section-head__lead {
   font-size: 1.3rem;
   max-width: 40ch;
 }
 
-/* Mosaico: o destaque ocupa a coluna da esquerda em duas linhas de altura
-   (no celular, a largura toda); grid-auto-flow:dense tampa qualquer vão se
-   o número de categorias mudar no painel. */
+/* ========== Especialidades ========== */
+.specialties-section {
+  padding-block: var(--section-y);
+  background: var(--color-surface-muted);
+}
+
 .specialties {
   display: grid;
-  /* minmax(0, …) em todas as grades da página: coluna "1fr" cresce até o
-     conteúdo e, com a fonte grande do celular, passava da tela. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-flow: dense;
   gap: var(--space-3);
@@ -814,11 +1024,13 @@ h2 {
   flex-direction: column;
   justify-content: flex-end;
   min-height: 180px;
-  padding: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
   /* Categoria sem foto: campo rosé (no branco parecia foto que não carregou). */
   background: var(--color-rose-100);
   color: var(--color-rose-900);
   overflow: hidden;
+  text-decoration: none;
 }
 
 .specialty-card--photo {
@@ -827,8 +1039,6 @@ h2 {
   background: var(--color-dusk-800);
 }
 
-/* Janela da foto: a imagem é mais alta que o card — a sobra é o curso do
-   parallax de scroll (applyPhotoParallax). */
 .specialty-card__media {
   position: absolute;
   inset: 0;
@@ -841,34 +1051,57 @@ h2 {
   inset: -12% 0;
   background-size: cover;
   background-position: center;
-  /* `scale`, não `transform: scale()`: o parallax (GSAP) é dono do
-     transform deste elemento, e as duas propriedades se compõem. */
   transition: scale 0.9s var(--ease-premium);
 }
 
 .specialty-card:hover .specialty-card__photo,
 .specialty-card:focus-visible .specialty-card__photo {
-  scale: 1.06;
+  scale: 1.07;
 }
 
-/* Escurecimento neutro só na faixa de baixo, onde está o nome — a única
-   forma de degradê permitida: legibilidade de texto sobre foto. */
+/* Escurecimento neutro só embaixo, onde está o texto. */
 .specialty-card__scrim {
   position: absolute;
-  inset: 40% 0 0;
-  background: linear-gradient(180deg, rgba(20, 12, 10, 0), rgba(20, 12, 10, 0.72));
+  inset: 35% 0 0;
+  background: linear-gradient(180deg, rgba(20, 12, 10, 0), rgba(20, 12, 10, 0.78));
   pointer-events: none;
 }
 
-.specialty-card__name {
+.specialty-card__body {
   position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.specialty-card__name {
   font-family: var(--font-serif);
   font-size: 1.45rem;
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: -0.01em;
-  /* Card estreito no celular: "Micropigmentação" quebrava no meio sem hífen. */
   hyphens: auto;
+}
+
+/* Quantos procedimentos + seta que avança no hover. */
+.specialty-card__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: max(0.95rem, 13px);
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.specialty-card__count svg {
+  transition: translate var(--duration-base) var(--ease-premium);
+}
+
+.specialty-card:hover .specialty-card__count svg {
+  translate: 4px 0;
+}
+
+.specialty-card--photo .specialty-card__count {
+  color: var(--color-gold-100);
 }
 
 .specialty-card--featured {
@@ -877,9 +1110,6 @@ h2 {
 
 .specialty-card--featured.specialty-card--photo {
   aspect-ratio: 16 / 11;
-  /* Largura presa à coluna: com aspect-ratio, quando o texto pedia mais
-     altura o navegador alargava o cartão (passava da tela em 320px). Assim
-     cresce só a altura. */
   width: 100%;
   min-width: 0;
 }
@@ -888,8 +1118,6 @@ h2 {
   font-size: clamp(1.8rem, 2.2vw + 1rem, 2.8rem);
 }
 
-/* Celular (2 colunas): com número par de categorias sobra um card sozinho
-   na última linha — ele vira faixa larga, como o destaque. */
 @media (max-width: 899px) {
   .specialty-card:last-child:nth-child(even):not(.specialty-card--featured) {
     grid-column: 1 / -1;
@@ -897,30 +1125,98 @@ h2 {
   }
 }
 
-/* --- Como funciona --- */
-.steps {
+/* ========== Resultados ========== */
+.results {
+  padding-block: var(--section-y);
   background: var(--color-bg);
 }
 
-.steps__grid {
-  display: grid;
-  gap: var(--space-7);
-}
-
-.steps__heading h2 {
-  margin-bottom: var(--space-5);
-}
-
-.steps__list {
+.results__grid {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-6);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-4);
 }
 
-.steps__list h3,
-.values__list h3 {
+/* Moldura: passe-partout branco com fio dourado, como foto emoldurada. */
+.results__frame {
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px rgba(199, 157, 79, 0.35);
+}
+
+.results__frame img,
+.results__frame video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: calc(var(--radius-md) - 6px);
+  background: var(--color-rose-100);
+}
+
+.results__caption {
+  margin: var(--space-3) 0 0;
+  font-size: max(1rem, 13px);
+  color: var(--color-ink-muted);
+}
+
+.results__caption strong {
+  display: block;
+  color: var(--color-ink);
+}
+
+/* ========== Como funciona: linha do tempo ========== */
+.steps {
+  padding-block: var(--section-y);
+  background: var(--color-bg);
+}
+
+.section-head--action {
+  justify-items: start;
+}
+
+.steps__list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-7);
+}
+
+/* Fio dourado que liga os passos (vertical no celular). */
+.steps__list::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--color-gold-500), rgba(199, 157, 79, 0.15));
+}
+
+.steps__item {
+  position: relative;
+  padding-left: var(--space-7);
+}
+
+.steps__marker {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--color-bg);
+  box-shadow: inset 0 0 0 2px var(--color-gold-500);
+}
+
+.steps__item h3,
+.values__item h3 {
   font-family: var(--font-serif);
   font-size: 1.9rem;
   font-weight: 400;
@@ -929,22 +1225,17 @@ h2 {
   margin-bottom: var(--space-2);
 }
 
-.steps__list p,
-.values__list p {
+.steps__item p,
+.values__item p {
   font-size: 1.2rem;
   line-height: 1.55;
-  color: var(--color-ink);
-  max-width: 42ch;
+  max-width: 40ch;
 }
 
-/* --- Diferenciais --- */
+/* ========== Diferenciais ========== */
 .values {
+  padding-block: var(--section-y);
   background: var(--color-surface);
-}
-
-.values__grid {
-  display: grid;
-  gap: var(--space-6);
 }
 
 .values__list {
@@ -955,10 +1246,20 @@ h2 {
   gap: var(--space-6);
 }
 
-/* --- Instagram --- */
-.instagram {
+.values__item {
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
   background: var(--color-bg);
-  padding-top: 0;
+}
+
+.values__item h3 {
+  color: var(--color-rose-900);
+}
+
+/* ========== Instagram ========== */
+.instagram {
+  padding-block: 0 var(--section-y);
+  background: var(--color-surface);
 }
 
 .instagram-card {
@@ -967,15 +1268,18 @@ h2 {
   gap: var(--space-6);
   align-items: center;
   padding: var(--space-6);
+  border-radius: var(--radius-lg);
   background: var(--color-rose-900);
   color: #fff;
+  text-decoration: none;
 }
 
 .instagram-card__grid {
-  width: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
 }
 
 .instagram-card__cell {
@@ -986,12 +1290,11 @@ h2 {
 }
 
 .instagram-card:hover .instagram-card__cell {
-  scale: 1.04;
+  scale: 1.05;
 }
 
 .instagram-card__handle {
   color: #fff;
-  font-size: var(--text-h2);
   margin-bottom: var(--space-3);
 }
 
@@ -1002,13 +1305,21 @@ h2 {
   max-width: 36ch;
 }
 
-/* --- CTA final: rosé escuro chapado; o rodapé continua no mesmo campo. --- */
+/* ========== Fechamento ========== */
 .cta-final {
+  padding-block: var(--section-y);
   background: var(--color-rose-900);
   color: #fff;
+  overflow: hidden;
+}
+
+.cta-final--night {
+  background: var(--color-dusk-900);
 }
 
 .cta-final__inner {
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: var(--space-6);
   justify-items: start;
@@ -1017,35 +1328,17 @@ h2 {
 .cta-final h2 {
   color: #fff;
   font-size: var(--text-h1);
-  max-width: 14ch;
+  max-width: 16ch;
 }
 
-/* Celular: seções mais próximas — com 96px em cima e embaixo de cada uma,
-   a rolagem tinha trechos inteiros de tela vazia entre os campos de cor. */
-@media (max-width: 699px) {
-  .hero {
-    padding-bottom: var(--space-7);
-  }
-
-  .natal,
-  .featured,
-  .about,
-  .specialties-section,
-  .results,
-  .steps,
-  .values,
-  .instagram,
-  .cta-final {
-    padding-block: var(--space-8);
-  }
-
-  .natal__photo {
-    aspect-ratio: 4 / 3;
-  }
+.cta-final__note {
+  margin-top: var(--space-4);
+  font-size: 1.25rem;
+  color: var(--color-gold-100);
 }
 
+/* ========== Celular ========== */
 @media (max-width: 520px) {
-  /* Celular: título grande, "Micropigmentação" ocupando a largura. */
   .hero__title {
     font-size: min(10.6vw, 3rem);
   }
@@ -1055,6 +1348,10 @@ h2 {
     gap: var(--space-3);
   }
 
+  .hero--night .hero__facts > div {
+    padding-left: var(--space-3);
+  }
+
   .hero__facts dt {
     font-size: 1.5rem;
   }
@@ -1062,46 +1359,77 @@ h2 {
   .hero__facts dd {
     font-size: max(0.9rem, 13px);
   }
+
+  .hero__badge {
+    bottom: 64px;
+    max-width: 200px;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .natal__unit {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .calendar {
+    padding: var(--space-5) var(--space-4);
+  }
 }
 
-/* Celulares bem estreitos (320px): "Camaçari" não cabia na terceira coluna. */
 @media (max-width: 380px) {
   .hero__facts dt {
     font-size: 1.2rem;
   }
-
-  .hero__facts dd {
-    font-size: max(0.82rem, 13px);
-  }
 }
 
+/* ========== Tablet e acima ========== */
 @media (min-width: 700px) {
-  .steps__list,
-  .values__list {
+  .steps__list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-6);
   }
+
+  /* Fio horizontal no tablet/desktop, passando pelos marcadores. */
+  .steps__list::before {
+    left: 8px;
+    right: 8px;
+    top: 7px;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+    background: linear-gradient(90deg, var(--color-gold-500), rgba(199, 157, 79, 0.15));
+  }
+
+  .steps__item {
+    padding: var(--space-7) 0 0;
+  }
+
+  .steps__marker {
+    top: 0;
+  }
+
+  .values__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .results__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
+/* ========== Desktop ========== */
 @media (min-width: 900px) {
-  .hero {
-    padding-block: var(--space-6) var(--space-9);
-  }
-
   .hero__grid {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-    gap: var(--space-7);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: var(--space-9);
   }
 
-  /* A foto encosta na margem direita (centrada na coluna, a página ficava
-     176px à esquerda e 320px à direita a 1440px). */
-  .hero__photo,
-  .hero__caption {
-    margin-inline: auto 0;
+  .hero__photo-wrap {
+    margin: 0 0 0 auto;
   }
 
   .natal__grid {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: var(--space-9);
   }
 
@@ -1112,13 +1440,16 @@ h2 {
 
   .about__grid {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    align-items: center;
-    gap: var(--space-8);
+    gap: var(--space-9);
   }
 
-  .specialties__heading {
+  .section-head {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
+  }
+
+  .section-head--action {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .specialties {
@@ -1138,27 +1469,8 @@ h2 {
     aspect-ratio: 5 / 4;
   }
 
-  .steps__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .steps__heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--space-6);
-  }
-
-  .steps__heading h2 {
-    margin-bottom: 0;
-    max-width: 14ch;
-  }
-
-  /* Título numa linha, os três diferenciais lado a lado abaixo dele, na
-     largura toda — ao lado do título eles ficavam espremidos. */
-  .values__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--space-7);
+  .results__grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .instagram-card {

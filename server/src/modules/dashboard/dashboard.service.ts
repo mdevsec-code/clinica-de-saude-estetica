@@ -41,6 +41,58 @@ export async function getDashboardStats(tenantId: string, chartDays = 14) {
   const prevMonthStart = fromZonedTime(`${prevMonthStr}-01T00:00:00`, timezone);
   const prevMonthEnd = new Date(monthStart.getTime() - 1);
 
+  // Semana (segunda a domingo) e a anterior, para "esta semana vs. passada".
+  const weekdayIdx = (Number(formatInTimeZone(now, timezone, 'i')) + 6) % 7; // 0 = segunda
+  const weekStart = new Date(todayStart.getTime() - weekdayIdx * 86400000);
+  const weekEnd = new Date(weekStart.getTime() + 7 * 86400000 - 1);
+  const prevWeekStart = new Date(weekStart.getTime() - 7 * 86400000);
+  const in7Days = new Date(now.getTime() + 7 * 86400000);
+
+  const [
+    pendingConfirmations,
+    newCustomersThisMonth,
+    monthCustomerIds,
+    forecastAppointments,
+    weekCount,
+    prevWeekCount,
+  ] = await Promise.all([
+    // Próximos 7 dias, ainda sem o "SIM" da paciente no WhatsApp.
+    prisma.appointment.count({
+      where: { tenantId, status: 'CONFIRMED', startAt: { gte: now, lte: in7Days }, clientConfirmedAt: null },
+    }),
+    prisma.customer.count({ where: { tenantId, createdAt: { gte: monthStart, lte: monthEnd } } }),
+    prisma.appointment.findMany({
+      where: { tenantId, startAt: { gte: monthStart, lte: monthEnd }, status: { not: 'CANCELLED' } },
+      select: { customerId: true },
+      distinct: ['customerId'],
+    }),
+    // Receita prevista: o que ainda está marcado no mês, pelo preço do serviço.
+    prisma.appointment.findMany({
+      where: { tenantId, status: 'CONFIRMED', startAt: { gte: now, lte: monthEnd } },
+      select: { service: { select: { priceCents: true } } },
+    }),
+    prisma.appointment.count({ where: { tenantId, status: { not: 'CANCELLED' }, startAt: { gte: weekStart, lte: weekEnd } } }),
+    prisma.appointment.count({
+      where: { tenantId, status: { not: 'CANCELLED' }, startAt: { gte: prevWeekStart, lt: weekStart } },
+    }),
+  ]);
+
+  // Retorno: das pacientes atendidas/agendadas no mês, quantas já tinham vindo antes.
+  const monthIds = monthCustomerIds.map((a) => a.customerId);
+  const returningCount = monthIds.length
+    ? (
+        await prisma.appointment.findMany({
+          where: { tenantId, customerId: { in: monthIds }, startAt: { lt: monthStart }, status: { not: 'CANCELLED' } },
+          select: { customerId: true },
+          distinct: ['customerId'],
+        })
+      ).length
+    : 0;
+  const returningRatePct = monthIds.length ? Math.round((returningCount / monthIds.length) * 100) : null;
+  const forecastRevenueCents = forecastAppointments.reduce((sum, a) => sum + (a.service.priceCents ?? 0), 0);
+  const forecastUnpricedCount = forecastAppointments.filter((a) => a.service.priceCents == null).length;
+  const weekChangePct = prevWeekCount > 0 ? Math.round(((weekCount - prevWeekCount) / prevWeekCount) * 100) : null;
+
   const [
     appointmentsToday,
     appointmentsThisMonth,
@@ -182,5 +234,12 @@ export async function getDashboardStats(tenantId: string, chartDays = 14) {
     upcomingAppointments,
     topServices,
     upcomingReminders,
+    pendingConfirmations,
+    newCustomersThisMonth,
+    returningRatePct,
+    forecastRevenueCents,
+    forecastUnpricedCount,
+    appointmentsThisWeek: weekCount,
+    weekChangePct,
   };
 }

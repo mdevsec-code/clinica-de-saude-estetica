@@ -1,14 +1,65 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import AdminModal from './AdminModal.vue';
 import AdminDatePicker from './AdminDatePicker.vue';
-import { createBlockedTime } from '@/services/admin-appointments.service';
+import { createBlockedTime, deleteBlockedTime, fetchBlockedTimes } from '@/services/admin-appointments.service';
 import { ApiError } from '@/services/api';
 import { toLocalDateKey } from '@/utils/calendar';
+import type { AdminBlockedTime } from '@/types';
 
 // initialStart/initialEnd: vêm do atalho da linha do tempo (horário vazio).
 const props = defineProps<{ initialDate?: string; initialStart?: string; initialEnd?: string }>();
-const emit = defineEmits<{ close: []; created: [] }>();
+// unblocked: a agenda recarrega, mas a janela continua aberta.
+const emit = defineEmits<{ close: []; created: []; unblocked: [] }>();
+
+// --- Bloqueios ativos: todos os feitos no painel, de agora em diante, com
+// "Desbloquear" em cada um (antes o desbloqueio só existia dentro do dia, na
+// lista da Agenda, e não dava para achar). Os do Google Agenda saem lá no Google.
+const activeBlocks = ref<AdminBlockedTime[] | null>(null);
+const unblockingId = ref<string | null>(null);
+const unblockError = ref<string | null>(null);
+
+async function loadActiveBlocks() {
+  try {
+    const { blockedTimes } = await fetchBlockedTimes({ from: new Date().toISOString() });
+    activeBlocks.value = blockedTimes
+      .filter((b) => b.source === 'MANUAL' && new Date(b.endAt) > new Date())
+      .sort((a, b) => a.startAt.localeCompare(b.startAt));
+  } catch {
+    activeBlocks.value = [];
+  }
+}
+onMounted(loadActiveBlocks);
+
+async function unblock(block: AdminBlockedTime) {
+  unblockingId.value = block.id;
+  unblockError.value = null;
+  try {
+    await deleteBlockedTime(block.id);
+    activeBlocks.value = activeBlocks.value?.filter((b) => b.id !== block.id) ?? null;
+    emit('unblocked');
+  } catch (err) {
+    unblockError.value = err instanceof ApiError ? err.message : 'Não foi possível desbloquear.';
+  } finally {
+    unblockingId.value = null;
+  }
+}
+
+const dateFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Bahia' });
+const timeFmt = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bahia' });
+// "qui., 04/12 · 12:00–13:00" ou, dia inteiro, "qua., 24/12 até qui., 25/12".
+function describeBlock(b: AdminBlockedTime) {
+  const start = new Date(b.startAt);
+  const end = new Date(b.endAt);
+  const wholeDays = timeFmt.format(start) === '00:00' && timeFmt.format(end) === '00:00';
+  if (wholeDays) {
+    const last = new Date(end.getTime() - 1);
+    const a = dateFmt.format(start);
+    const z = dateFmt.format(last);
+    return a === z ? `${a} · dia inteiro` : `${a} até ${z}`;
+  }
+  return `${dateFmt.format(start)} · ${timeFmt.format(start)}–${timeFmt.format(end)}`;
+}
 
 const TZ_OFFSET = '-03:00'; // America/Bahia, sem horário de verão.
 
@@ -53,7 +104,29 @@ async function onSubmit() {
 </script>
 
 <template>
-  <AdminModal title="Bloquear horário" @close="emit('close')">
+  <AdminModal title="Bloquear ou desbloquear horário" @close="emit('close')">
+    <section class="active-blocks" aria-labelledby="active-blocks-title">
+      <h3 id="active-blocks-title" class="active-blocks__title">Bloqueios ativos</h3>
+      <p v-if="activeBlocks === null" class="active-blocks__empty">Carregando…</p>
+      <p v-else-if="!activeBlocks.length" class="active-blocks__empty">Nenhum horário bloqueado daqui para frente.</p>
+      <ul v-else class="active-blocks__list">
+        <li v-for="block in activeBlocks" :key="block.id" class="active-blocks__item">
+          <span class="active-blocks__when">{{ describeBlock(block) }}</span>
+          <span v-if="block.reason" class="active-blocks__reason">{{ block.reason }}</span>
+          <button
+            type="button"
+            class="button button--ghost active-blocks__unblock"
+            :disabled="unblockingId === block.id"
+            @click="unblock(block)"
+          >
+            {{ unblockingId === block.id ? 'Desbloqueando…' : 'Desbloquear' }}
+          </button>
+        </li>
+      </ul>
+      <p v-if="unblockError" class="admin-error">{{ unblockError }}</p>
+    </section>
+
+    <h3 class="active-blocks__title">Novo bloqueio</h3>
     <form class="block-form" @submit.prevent="onSubmit">
       <p class="block-form__hint">O período some dos horários do site. Atendimentos já marcados nele continuam valendo.</p>
 
@@ -98,6 +171,63 @@ async function onSubmit() {
 </template>
 
 <style scoped>
+.active-blocks {
+  margin-bottom: var(--space-6);
+}
+
+.active-blocks__title {
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-rose-900);
+  margin-bottom: var(--space-3);
+}
+
+.active-blocks__empty {
+  color: var(--color-ink-muted);
+  font-size: max(1rem, 13px);
+}
+
+.active-blocks__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.active-blocks__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+}
+
+.active-blocks__when {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-transform: capitalize;
+}
+
+.active-blocks__reason {
+  grid-column: 1;
+  color: var(--color-ink-muted);
+  font-size: max(0.95rem, 13px);
+}
+
+.active-blocks__unblock {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: max(1rem, 13px);
+}
+
 .block-form {
   display: flex;
   flex-direction: column;

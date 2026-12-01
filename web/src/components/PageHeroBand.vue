@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted } from 'vue';
 import { useScrollReveal } from '@/composables/useScrollReveal';
 import { applySplitHeadingReveal } from '@/composables/useSplitReveal';
+import { useSiteContentStore } from '@/stores/siteContent';
+import { christmasEnabled } from '@/utils/season';
+import SnowDrift from '@/components/SnowDrift.vue';
+import ChristmasLights from '@/components/ChristmasLights.vue';
+
+// Natal: o topo das páginas internas vira a mesma noite do Início (pinheiro,
+// luzinhas, neve acumulada na borda de baixo).
+const site = useSiteContentStore();
+const natal = computed(() => christmasEnabled(site.get('season.natal')));
 
 // `image`: foto real à direita do título no desktop (abaixo, no celular) —
 // fecha a metade da primeira tela que ficaria vazia ao lado do texto.
@@ -33,7 +42,8 @@ onUnmounted(() => revertSplit());
 </script>
 
 <template>
-  <header class="page-hero">
+  <header class="page-hero" :class="{ 'page-hero--night': natal }">
+    <ChristmasLights v-if="natal" />
     <div class="container page-hero__inner" :class="{ 'page-hero__inner--image': image }">
       <div class="page-hero__text">
         <h1 v-if="title" class="page-hero__title">{{ title }}</h1>
@@ -46,6 +56,7 @@ onUnmounted(() => revertSplit());
         <img :src="image" :alt="imageAlt" />
       </figure>
     </div>
+    <SnowDrift v-if="natal" />
   </header>
 </template>
 
@@ -62,6 +73,25 @@ onUnmounted(() => revertSplit());
 
 .page-hero__inner {
   position: relative;
+  z-index: 3;
+}
+
+/* Noite de Natal: pinheiro com brilho vinho atrás da foto, texto claro, e
+   espaço embaixo para o chão de neve. */
+.page-hero--night {
+  background:
+    radial-gradient(55% 80% at 80% 35%, rgba(111, 58, 65, 0.55) 0%, rgba(111, 58, 65, 0) 70%),
+    var(--color-dusk-900);
+  color: #fff;
+  padding-bottom: calc(var(--space-7) + clamp(56px, 8vw, 130px));
+}
+
+.page-hero--night .page-hero__title {
+  color: #fff;
+}
+
+.page-hero--night .page-hero__description {
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .page-hero__title {
@@ -90,17 +120,27 @@ onUnmounted(() => revertSplit());
    formulário de agendamento, a lista de serviços) para longe da primeira
    tela, e ali o espaço vale mais do que a imagem. */
 .page-hero__figure {
+  position: relative;
   display: none;
-  margin: 0;
-  overflow: hidden;
-  background: var(--color-rose-300);
+  margin: 0 var(--space-5) var(--space-5) 0;
+}
+
+/* Moldura dourada deslocada atrás da foto (a mesma do Início). */
+.page-hero__figure::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-5) calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-5);
+  border: 1.5px solid var(--color-gold-500);
+  border-radius: var(--radius-md);
 }
 
 .page-hero__figure img {
+  position: relative;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  border-radius: var(--radius-md);
 }
 
 @media (min-width: 900px) {

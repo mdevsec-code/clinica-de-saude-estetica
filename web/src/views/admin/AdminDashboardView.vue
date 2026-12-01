@@ -324,6 +324,19 @@ function formatUpcoming(iso: string) {
   const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bahia' });
   return `${date} · ${time}`;
 }
+
+// "Hoje, 14:30" / "Amanhã, 09:00" / "qui., 04/12 · 10:00".
+function formatNextTime(iso: string) {
+  const d = new Date(iso);
+  const key = (x: Date) => x.toLocaleDateString('en-CA', { timeZone: 'America/Bahia' });
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Bahia' });
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() + 86_400_000);
+  if (key(d) === key(today)) return `Hoje, ${time}`;
+  if (key(d) === key(tomorrow)) return `Amanhã, ${time}`;
+  const date = d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'America/Bahia' });
+  return `${date} · ${time}`;
+}
 </script>
 
 <template>
@@ -368,11 +381,40 @@ function formatUpcoming(iso: string) {
     <EmptyState v-else-if="error" key="error" title="Algo deu errado" :description="error" action-label="Tentar novamente" @action="load" />
 
     <div v-else-if="stats" key="content">
+      <!-- Hoje: o que pede atenção agora. -->
+      <div class="today">
+        <div class="today__next" data-reveal>
+          <span class="today__label">Próximo atendimento</span>
+          <template v-if="stats.upcomingAppointments[0]">
+            <span class="today__time">{{ formatNextTime(stats.upcomingAppointments[0].startAt) }}</span>
+            <span class="today__who">{{ stats.upcomingAppointments[0].customerName }}</span>
+            <span class="today__what">{{ stats.upcomingAppointments[0].serviceName }}</span>
+          </template>
+          <span v-else class="today__who">Nenhum atendimento marcado</span>
+        </div>
+        <RouterLink :to="{ name: 'admin-agenda' }" class="today__card" :class="{ 'today__card--alert': stats.pendingConfirmations > 0 }" data-reveal>
+          <span class="today__label">Confirmações pendentes</span>
+          <span class="today__value">{{ stats.pendingConfirmations }}</span>
+          <span class="today__hint">
+            {{ stats.pendingConfirmations ? 'nos próximos 7 dias, sem o "SIM" no WhatsApp' : 'todas as pacientes dos próximos 7 dias confirmaram' }}
+          </span>
+        </RouterLink>
+        <div class="today__card" data-reveal>
+          <span class="today__label">Esta semana</span>
+          <span class="today__value">{{ stats.appointmentsThisWeek }}</span>
+          <span class="today__hint">
+            agendamentos<template v-if="stats.weekChangePct != null">
+              · <span :class="stats.weekChangePct >= 0 ? 'trend-up' : 'trend-down'">{{ stats.weekChangePct >= 0 ? '▲' : '▼' }} {{ Math.abs(stats.weekChangePct) }}%</span> vs. a passada</template>
+          </span>
+        </div>
+      </div>
+
+      <h2 class="admin-dashboard__band-title">Este mês</h2>
       <div class="admin-dashboard__kpis">
         <div class="kpi-card kpi-card--fill kpi-card--wine" data-reveal>
-          <span class="kpi-card__label">Este mês</span>
+          <span class="kpi-card__label">Agendamentos</span>
           <span class="kpi-card__value" :data-count="stats.appointmentsThisMonth">{{ stats.appointmentsThisMonth }}</span>
-          <span class="kpi-card__hint">agendamentos no total</span>
+          <span class="kpi-card__hint">marcados neste mês</span>
         </div>
         <div v-if="canSeeMoney" class="kpi-card kpi-card--fill kpi-card--rose" data-reveal>
           <span class="kpi-card__label">Receita do mês</span>
@@ -397,10 +439,28 @@ function formatUpcoming(iso: string) {
           <span class="kpi-card__value" :data-count="stats.balanceThisMonthCents" data-count-currency>{{ formatCurrency(stats.balanceThisMonthCents) }}</span>
           <span class="kpi-card__hint">receita − gastos</span>
         </div>
-        <!-- Único cartão com o acento dourado (--color-gold-*): reservado, por
-             convenção do design system (ver tokens.css), pra um único "momento
-             premium" por tela — aqui, o ticket médio, por ser a métrica de
-             qualidade/posicionamento do atendimento, não só de volume. -->
+      </div>
+
+      <!-- Saúde da clínica: o que está para entrar, quem é nova, quem volta. -->
+      <h2 class="admin-dashboard__band-title">Saúde da clínica</h2>
+      <div class="admin-dashboard__kpis admin-dashboard__kpis--health">
+        <div v-if="canSeeMoney" class="kpi-card" data-reveal>
+          <span class="kpi-card__label">Receita prevista</span>
+          <span class="kpi-card__value" :data-count="stats.forecastRevenueCents" data-count-currency>{{ formatCurrency(stats.forecastRevenueCents) }}</span>
+          <span class="kpi-card__hint">
+            agendado até o fim do mês{{ stats.forecastUnpricedCount ? ` · ${stats.forecastUnpricedCount} sob avaliação` : '' }}
+          </span>
+        </div>
+        <div class="kpi-card" data-reveal>
+          <span class="kpi-card__label">Pacientes novas</span>
+          <span class="kpi-card__value" :data-count="stats.newCustomersThisMonth">{{ stats.newCustomersThisMonth }}</span>
+          <span class="kpi-card__hint">cadastradas neste mês</span>
+        </div>
+        <div class="kpi-card" data-reveal>
+          <span class="kpi-card__label">Taxa de retorno</span>
+          <span class="kpi-card__value">{{ stats.returningRatePct != null ? `${stats.returningRatePct}%` : '–' }}</span>
+          <span class="kpi-card__hint">das pacientes do mês já tinham vindo antes</span>
+        </div>
         <div v-if="canSeeMoney" class="kpi-card kpi-card--gold" data-reveal>
           <span class="kpi-card__label">Ticket médio</span>
           <span class="kpi-card__value" :data-count="stats.avgTicketCents" data-count-currency>{{ formatCurrency(stats.avgTicketCents) }}</span>
@@ -1614,13 +1674,117 @@ a.kpi-card {
   gap: var(--space-4);
 }
 
-/* 7 indicadores em 4 colunas: o último ocupa duas, sem célula vazia. */
-.admin-dashboard__kpis > .kpi-card--ring {
-  grid-column: auto;
+/* Saúde da clínica: quantos couberem por linha (recepção vê menos cartões). */
+.admin-dashboard__kpis--health {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 }
 
-.admin-dashboard__kpis > :last-child {
-  grid-column: span 2;
+.admin-dashboard__band-title {
+  margin: var(--space-7) 0 var(--space-4);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--color-rose-900);
+}
+
+/* ---- Hoje: próximo atendimento em destaque + dois cartões de ação ---- */
+.today {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+}
+
+.today__next,
+.today__card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+/* O próximo atendimento é o destaque: campo escuro (pinheiro no Natal). */
+.today__next {
+  background: var(--color-dusk-900);
+  color: #fff;
+}
+
+.today__label {
+  font-size: max(0.95rem, 13px);
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.today__next .today__label {
+  color: var(--color-gold-500);
+}
+
+.today__time {
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 1.2vw + 1.3rem, 2.5rem);
+  line-height: 1.1;
+  color: #fff;
+}
+
+.today__who {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.today__what {
+  font-size: max(1rem, 13px);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.today__value {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 1.2vw + 1.4rem, 2.7rem);
+  line-height: 1.05;
+  color: var(--color-rose-900);
+  font-variant-numeric: tabular-nums;
+}
+
+.today__hint {
+  font-size: max(0.95rem, 13px);
+  color: var(--color-ink-muted);
+}
+
+.today__card--alert .today__value {
+  color: var(--color-danger);
+}
+
+a.today__card {
+  transition: translate var(--duration-base) var(--ease-premium), box-shadow var(--duration-base) var(--ease-premium);
+}
+
+a.today__card:hover {
+  translate: 0 -2px;
+  box-shadow: var(--shadow-md);
+}
+
+.trend-up {
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.trend-down {
+  color: var(--color-danger);
+  font-weight: 700;
+}
+
+@media (max-width: 899px) {
+  .today {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .today__next {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Cartões brancos com sombra suave; os quatro números do mês vêm em blocos

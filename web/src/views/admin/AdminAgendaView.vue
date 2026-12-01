@@ -336,7 +336,7 @@ function onAppointmentCreated() {
       </div>
       <div class="admin-agenda__actions">
         <button type="button" class="button button--ghost" @click="showCancellations = true">Cancelamentos</button>
-        <button type="button" class="button button--ghost" @click="openBlockTime(focusedDateKey)">Bloquear horário</button>
+        <button type="button" class="button button--ghost" @click="openBlockTime(focusedDateKey)">Bloquear / desbloquear</button>
         <button type="button" class="button button--ghost" @click="openNewAppointment(focusedDateKey, undefined, true)">Encaixe</button>
         <button type="button" class="button button--primary" @click="openNewAppointment(focusedDateKey)">+ Novo agendamento</button>
       </div>
@@ -464,6 +464,7 @@ function onAppointmentCreated() {
       :initial-end="prefill.end"
       @close="showBlockTime = false"
       @created="onBlockCreated"
+      @unblocked="load(true)"
     />
     <NewAppointmentModal
       v-if="showNewAppointment"

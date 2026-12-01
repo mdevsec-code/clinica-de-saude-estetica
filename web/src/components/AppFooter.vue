@@ -4,6 +4,14 @@ import { RouterLink } from 'vue-router';
 import { useSettingsStore } from '@/stores/settings';
 import { instagramLink, whatsappLink } from '@/services/settings.service';
 import { scrollToTopAnimated } from '@/composables/useSmoothScroll';
+import { useSiteContentStore } from '@/stores/siteContent';
+import { christmasEnabled } from '@/utils/season';
+import SnowDrift from '@/components/SnowDrift.vue';
+import ChristmasLights from '@/components/ChristmasLights.vue';
+
+// Natal: luzinhas, "Boas festas" e o chão de neve onde a página termina.
+const site = useSiteContentStore();
+const natal = computed(() => christmasEnabled(site.get('season.natal')));
 
 const settings = useSettingsStore();
 settings.load();
@@ -25,7 +33,9 @@ const igHref = computed(() => (settings.data?.instagram ? instagramLink(settings
 </script>
 
 <template>
-  <footer class="footer">
+  <footer class="footer" :class="{ 'footer--natal': natal }">
+    <ChristmasLights v-if="natal" />
+    <p v-if="natal" class="container footer__season">Boas festas e um ano novo radiante.</p>
     <div class="container footer__grid">
       <div class="footer__brand">
         <img src="/brand/logo-noely-cerqueira.png" alt="Noely Cerqueira" />
@@ -88,6 +98,9 @@ const igHref = computed(() => (settings.data?.instagram ? instagramLink(settings
         Voltar ao topo
         <span aria-hidden="true">↑</span>
       </button>
+    </div>
+    <div v-if="natal" class="footer__ground" aria-hidden="true">
+      <SnowDrift ground="#fbf6f4" />
     </div>
   </footer>
 </template>
@@ -202,6 +215,36 @@ a.footer__link:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* Natal: linha de boas festas em serifada dourada no alto do rodapé, e o
+   chão de neve onde a página termina (o rodapé ganha altura para ele). */
+/* O fechamento da Home já é noite no Natal: sem o respiro grande no topo
+   (somado ao do fechamento, sobravam ~250px vazios). */
+.footer--natal {
+  padding-top: var(--space-5);
+  padding-bottom: 0;
+}
+
+.footer__season {
+  position: relative;
+  margin-bottom: var(--space-7);
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 1.6vw + 1rem, 2.6rem);
+  font-weight: 350;
+  line-height: 1.2;
+  color: var(--color-gold-500);
+}
+
+.footer__ground {
+  position: relative;
+  height: clamp(72px, 9vw, 140px);
+  margin-top: var(--space-5);
+}
+
+.footer__grid,
+.footer__bottom {
+  z-index: 1;
 }
 
 .footer__bottom {

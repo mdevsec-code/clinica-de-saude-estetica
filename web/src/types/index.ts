@@ -365,6 +365,14 @@ export interface DashboardStats {
   upcomingAppointments: { id: string; startAt: string; customerName: string; serviceName: string }[];
   topServices: { id: string; name: string; count: number }[];
   upcomingReminders: UnifiedReminder[];
+  // Próximos 7 dias sem o "SIM" da paciente no WhatsApp.
+  pendingConfirmations: number;
+  newCustomersThisMonth: number;
+  returningRatePct: number | null;
+  forecastRevenueCents: number;
+  forecastUnpricedCount: number;
+  appointmentsThisWeek: number;
+  weekChangePct: number | null;
 }
 
 // --- WhatsApp (conexão por QR code + mensagens automáticas) ---

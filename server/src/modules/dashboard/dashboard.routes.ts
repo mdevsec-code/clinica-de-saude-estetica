@@ -22,6 +22,7 @@ dashboardRouter.get(
         revenueChangePct: null,
         expensesChangePct: null,
         avgTicketCents: 0,
+        forecastRevenueCents: 0,
         expensesByCategory: [],
         moneyHidden: true,
       });
