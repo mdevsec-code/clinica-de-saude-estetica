@@ -475,7 +475,11 @@ function formatNextTime(iso: string) {
           <div class="kpi-card--ring__text">
             <span class="kpi-card__label">Taxa de conclusão</span>
             <span class="kpi-card__hint">
-              {{ stats.noShowRatePct != null ? `${stats.noShowRatePct}% não compareceram` : 'marque os atendimentos como "Concluído" na Agenda' }}
+              {{
+                !stats.completedCount
+                  ? 'marque os atendimentos como "Concluído" na Agenda'
+                  : `${stats.noShowRatePct ?? 0}% não compareceram`
+              }}
             </span>
           </div>
         </div>
