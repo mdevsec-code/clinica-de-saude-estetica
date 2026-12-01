@@ -186,7 +186,7 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
   // Baileys ainda não processou nenhuma — a fila interna travou. Sem isto a
   // sessão ficava parada até o WhatsApp derrubar a conexão (~50 min, em
   // 01/12/2026 das 02:43 às 03:32 nada foi processado). Reconectar zera a fila.
-  // No máximo uma vez a cada 10 min, para não virar ciclo de reconexão.
+  // No máximo uma vez a cada 30 min: reconectar muito chama a atenção do WhatsApp.
   let unprocessedSince = 0;
   socket.ws.on('CB:message', () => {
     if (!unprocessedSince) unprocessedSince = Date.now();
@@ -197,7 +197,7 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
   const watchdog = setInterval(() => {
     if (conn.socket !== socket) return clearInterval(watchdog);
     if (!unprocessedSince || Date.now() - unprocessedSince < STUCK_AFTER_MS) return;
-    if (Date.now() - lastWatchdogRestart < 10 * 60_000) return;
+    if (Date.now() - lastWatchdogRestart < 30 * 60_000) return;
     lastWatchdogRestart = Date.now();
     unprocessedSince = 0;
     logger.warn({ tenantId }, 'WhatsApp: sessão parada (mensagens sem processar), reconectando');

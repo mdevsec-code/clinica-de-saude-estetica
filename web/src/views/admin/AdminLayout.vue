@@ -156,6 +156,13 @@ watch(() => route.path, syncIndicator);
 // Celular/tablet: as abas ficam atrás do botão ☰ (antes ficavam sempre
 // abertas no topo, em grade, e ocupavam metade da tela em toda página).
 const navOpen = ref(false);
+
+// Desktop (menu lateral): o canto de sino/tema vai para o topo da página.
+const desktopQuery = window.matchMedia('(min-width: 1180px)');
+const isDesktop = ref(desktopQuery.matches);
+const onDesktopChange = (e: MediaQueryListEvent) => (isDesktop.value = e.matches);
+desktopQuery.addEventListener('change', onDesktopChange);
+onUnmounted(() => desktopQuery.removeEventListener('change', onDesktopChange));
 watch(() => route.path, () => (navOpen.value = false));
 watch(navOpen, (open) => {
   if (open) syncIndicator();
@@ -377,6 +384,7 @@ async function onLogout() {
 
 <template>
   <div class="admin" :class="{ 'admin--nav-open': navOpen }">
+    <div id="admin-corner-slot" class="admin__corner-slot" />
     <header class="admin__topbar">
 
       <div class="admin__topbar-row">
@@ -407,7 +415,10 @@ async function onLogout() {
           </span>
         </div>
 
-        <!-- Canto de cima à direita: sino de notificações e modo claro/escuro. -->
+        <!-- Canto de cima à direita: sino de notificações e modo claro/escuro.
+             No desktop sai do menu lateral (que é fixo) para o topo da página
+             e rola junto com ela — fixo, flutuava por cima dos cartões. -->
+        <Teleport defer to="#admin-corner-slot" :disabled="!isDesktop">
         <div class="admin__corner">
           <NotificationBell />
           <button
@@ -423,6 +434,7 @@ async function onLogout() {
             </Transition>
           </button>
         </div>
+        </Teleport>
 
         <div class="admin__account">
           <AdminCommandPalette />
@@ -586,7 +598,15 @@ async function onLogout() {
 <style scoped>
 /* Fundo com dois brilhos parados (rosé no alto, champagne embaixo) — dá
    profundidade ao creme sem nada animado nem desfoque. */
+.admin__corner-slot {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-5);
+  z-index: 45;
+}
+
 .admin {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -1637,8 +1657,10 @@ async function onLogout() {
     padding-top: calc(var(--space-7) + 40px);
   }
 
+  /* Preso ao topo da página (rola junto): fixo, flutuava por cima dos
+     títulos dos cartões ao descer o painel. */
   .admin__corner {
-    position: fixed;
+    position: static;
     top: var(--space-4);
     right: var(--space-5);
     z-index: 45;

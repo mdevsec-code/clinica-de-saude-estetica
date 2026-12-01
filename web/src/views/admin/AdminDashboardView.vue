@@ -325,6 +325,8 @@ function formatUpcoming(iso: string) {
   return `${date} · ${time}`;
 }
 
+const scheduledBalance = computed(() => (stats.value ? stats.value.scheduledRevenueCents - stats.value.expensesThisMonthCents : 0));
+
 // "Hoje, 14:30" / "Amanhã, 09:00" / "qui., 04/12 · 10:00".
 function formatNextTime(iso: string) {
   const d = new Date(iso);
@@ -417,33 +419,35 @@ function formatNextTime(iso: string) {
           <span class="kpi-card__hint">marcados neste mês</span>
         </div>
         <div v-if="canSeeMoney" class="kpi-card kpi-card--fill kpi-card--rose" data-reveal>
+          <!-- Agendado no mês (a clínica raramente marca "Concluído"; só
+               concluídos deixava o cartão sempre em R$ 0,00). -->
           <span class="kpi-card__label">Receita do mês</span>
-          <span class="kpi-card__value" :data-count="stats.revenueThisMonthCents" data-count-currency>{{ formatCurrency(stats.revenueThisMonthCents) }}</span>
-          <span v-if="revenueTrend" class="kpi-trend kpi-trend--on-accent">
-            <span aria-hidden="true">{{ revenueTrend.pct >= 0 ? '▲' : '▼' }}</span>
-            {{ Math.abs(revenueTrend.pct) }}% vs. mês passado
+          <span class="kpi-card__value" :data-count="stats.scheduledRevenueCents" data-count-currency>{{ formatCurrency(stats.scheduledRevenueCents) }}</span>
+          <span class="kpi-card__hint">
+            agendado no mês<template v-if="stats.scheduledChangePct != null">
+              · {{ stats.scheduledChangePct >= 0 ? '▲' : '▼' }} {{ Math.abs(stats.scheduledChangePct) }}% vs. mês passado</template>
           </span>
-          <span v-else class="kpi-card__hint">atendimentos concluídos</span>
+          <span v-if="stats.revenueThisMonthCents" class="kpi-card__hint">{{ formatCurrency(stats.revenueThisMonthCents) }} já concluídos</span>
         </div>
         <div v-if="canSeeMoney" class="kpi-card kpi-card--fill kpi-card--gold-fill" data-reveal>
           <span class="kpi-card__label">Gastos do mês</span>
           <span class="kpi-card__value" :data-count="stats.expensesThisMonthCents" data-count-currency>{{ formatCurrency(stats.expensesThisMonthCents) }}</span>
-          <span v-if="expensesTrend" class="kpi-trend" :class="expensesTrend.good ? 'kpi-trend--good' : 'kpi-trend--bad'">
+          <span v-if="expensesTrend && stats.expensesThisMonthCents" class="kpi-trend" :class="expensesTrend.good ? 'kpi-trend--good' : 'kpi-trend--bad'">
             <span aria-hidden="true">{{ expensesTrend.pct >= 0 ? '▲' : '▼' }}</span>
             {{ Math.abs(expensesTrend.pct) }}% vs. mês passado
           </span>
-          <span v-else class="kpi-card__hint">gastos cadastrados</span>
+          <span v-else class="kpi-card__hint">{{ stats.expensesThisMonthCents ? 'pagos neste mês' : 'nenhum gasto lançado em Financeiro' }}</span>
         </div>
-        <div v-if="canSeeMoney" class="kpi-card kpi-card--fill kpi-card--sage" :class="{ 'kpi-card--negative': stats.balanceThisMonthCents < 0 }" data-reveal>
+        <div v-if="canSeeMoney" class="kpi-card kpi-card--fill kpi-card--sage" :class="{ 'kpi-card--negative': scheduledBalance < 0 }" data-reveal>
           <span class="kpi-card__label">Saldo do mês</span>
-          <span class="kpi-card__value" :data-count="stats.balanceThisMonthCents" data-count-currency>{{ formatCurrency(stats.balanceThisMonthCents) }}</span>
-          <span class="kpi-card__hint">receita − gastos</span>
+          <span class="kpi-card__value" :data-count="scheduledBalance" data-count-currency>{{ formatCurrency(scheduledBalance) }}</span>
+          <span class="kpi-card__hint">receita agendada − gastos</span>
         </div>
       </div>
 
       <!-- Saúde da clínica: o que está para entrar, quem é nova, quem volta. -->
       <h2 class="admin-dashboard__band-title">Saúde da clínica</h2>
-      <div class="admin-dashboard__kpis admin-dashboard__kpis--health">
+      <div class="admin-dashboard__kpis admin-dashboard__kpis--health" :class="canSeeMoney ? 'admin-dashboard__kpis--3' : 'admin-dashboard__kpis--4'">
         <div v-if="canSeeMoney" class="kpi-card" data-reveal>
           <span class="kpi-card__label">Receita prevista</span>
           <span class="kpi-card__value" :data-count="stats.forecastRevenueCents" data-count-currency>{{ formatCurrency(stats.forecastRevenueCents) }}</span>
@@ -463,15 +467,15 @@ function formatNextTime(iso: string) {
         </div>
         <div v-if="canSeeMoney" class="kpi-card kpi-card--gold" data-reveal>
           <span class="kpi-card__label">Ticket médio</span>
-          <span class="kpi-card__value" :data-count="stats.avgTicketCents" data-count-currency>{{ formatCurrency(stats.avgTicketCents) }}</span>
-          <span class="kpi-card__hint">por atendimento concluído</span>
+          <span class="kpi-card__value" :data-count="stats.scheduledAvgTicketCents" data-count-currency>{{ formatCurrency(stats.scheduledAvgTicketCents) }}</span>
+          <span class="kpi-card__hint">por atendimento com valor, no mês</span>
         </div>
         <div class="kpi-card kpi-card--ring" data-reveal>
           <RadialProgress :value="stats.completionRatePct" :size="72" />
           <div class="kpi-card--ring__text">
             <span class="kpi-card__label">Taxa de conclusão</span>
             <span class="kpi-card__hint">
-              {{ stats.noShowRatePct != null ? `${stats.noShowRatePct}% não compareceram` : 'sem atendimentos finalizados' }}
+              {{ stats.noShowRatePct != null ? `${stats.noShowRatePct}% não compareceram` : 'marque os atendimentos como "Concluído" na Agenda' }}
             </span>
           </div>
         </div>
@@ -1662,7 +1666,6 @@ a.kpi-card {
 
 .admin-dashboard__hero-stat-value {
   color: var(--color-rose-900);
-  font-family: var(--font-serif);
   font-size: 2.6rem;
   font-weight: 400;
   line-height: 1.1;
@@ -1674,9 +1677,76 @@ a.kpi-card {
   gap: var(--space-4);
 }
 
+/* ---- Tipografia única dos indicadores ----
+   Serifada só em títulos; todo NÚMERO em Manrope (--font-display) com
+   algarismos tabulares, peso 700. O tamanho acompanha a largura do cartão
+   (container query): "R$ 3.600,00" cortava em cartão estreito. */
+.kpi-card,
+.today__card,
+.today__next {
+  container-type: inline-size;
+}
+
+.kpi-card__value,
+.kpi-card--fill .kpi-card__value,
+.kpi-card--fill.kpi-card--negative .kpi-card__value,
+.today__value,
+.today__time,
+.admin-dashboard__hero-stat-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.kpi-card__value,
+.kpi-card--fill .kpi-card__value,
+.kpi-card--fill.kpi-card--negative .kpi-card__value,
+.today__value {
+  font-size: clamp(1.3rem, 13cqi, 2.4rem);
+  margin: 6px 0 4px;
+}
+
+.today__time {
+  font-size: clamp(1.4rem, 9cqi, 2.4rem);
+}
+
+.kpi-card__label,
+.today__label {
+  font-size: max(0.95rem, 13px);
+  font-weight: 600;
+}
+
+.kpi-card__hint,
+.today__hint {
+  font-size: max(0.92rem, 13px);
+  line-height: 1.4;
+}
+
+/* Espaço interno igual em todos os cartões, e mesma altura na linha. */
+.kpi-card,
+.today__card,
+.today__next {
+  padding: var(--space-5);
+}
+
 /* Saúde da clínica: quantos couberem por linha (recepção vê menos cartões). */
+/* Colunas fixas para as linhas fecharem cheias: 6 cartões (com valores) em
+   3 colunas, 4 cartões (recepção) em 4; no celular, 2 por linha. */
 .admin-dashboard__kpis--health {
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 900px) {
+  .admin-dashboard__kpis--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-dashboard__kpis--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .admin-dashboard__band-title {
@@ -1725,9 +1795,6 @@ a.kpi-card {
 }
 
 .today__time {
-  font-family: var(--font-serif);
-  font-size: clamp(1.9rem, 1.2vw + 1.3rem, 2.5rem);
-  line-height: 1.1;
   color: #fff;
 }
 
@@ -1742,11 +1809,7 @@ a.kpi-card {
 }
 
 .today__value {
-  font-family: var(--font-serif);
-  font-size: clamp(2rem, 1.2vw + 1.4rem, 2.7rem);
-  line-height: 1.05;
   color: var(--color-rose-900);
-  font-variant-numeric: tabular-nums;
 }
 
 .today__hint {

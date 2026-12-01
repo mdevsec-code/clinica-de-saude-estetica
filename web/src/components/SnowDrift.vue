@@ -53,7 +53,9 @@ const sparkles = [
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -1px; /* sem fresta de 1px entre a neve e a seção seguinte */
+  /* Avança 3px sobre a seção seguinte (que tem a cor do chão): cobre a borda
+     escura que aparecia como uma linha ao rolar. O pai corta só na horizontal. */
+  bottom: -3px;
   height: clamp(56px, 8vw, 130px);
   pointer-events: none;
   z-index: 2;

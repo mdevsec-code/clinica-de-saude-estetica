@@ -10,6 +10,7 @@ import AppHeader from '@/components/AppHeader.vue';
 import AppFooter from '@/components/AppFooter.vue';
 import WhatsAppButton from '@/components/WhatsAppButton.vue';
 import SnowFall from '@/components/SnowFall.vue';
+import SnowGround from '@/components/SnowGround.vue';
 import ScrollProgress from '@/components/ScrollProgress.vue';
 import AppIntroLoader from '@/components/AppIntroLoader.vue';
 import { refreshScroll, resetScrollTop, setSmoothScrollEnabled } from '@/composables/useSmoothScroll';
@@ -163,6 +164,7 @@ async function onEnter(el: Element, done: () => void) {
 
   <Teleport to="#overlay-slot">
     <SnowFall v-if="ready && christmas && route.meta.bare !== true" :key="String(isAdminRoute)" :subtle="isAdminRoute" />
+    <SnowGround v-if="ready && christmas && route.meta.bare !== true" :key="`g${isAdminRoute}`" :compact="isAdminRoute" />
     <ScrollProgress v-if="ready && !isAdminRoute" />
     <WhatsAppButton v-if="ready && !isAdminRoute" variant="floating" />
     <AppIntroLoader v-if="ready && !isAdminRoute && !isSitePreview" />

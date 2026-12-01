@@ -233,7 +233,10 @@ function discard() {
 }
 
 .schedule__summary-value {
-  font-family: var(--font-serif);
+  /* Números em Manrope, como todos os indicadores do painel. */
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   font-size: 2.4rem;
   line-height: 1;
   color: var(--color-rose-900);

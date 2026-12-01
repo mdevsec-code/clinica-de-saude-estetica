@@ -48,6 +48,27 @@ export async function getDashboardStats(tenantId: string, chartDays = 14) {
   const prevWeekStart = new Date(weekStart.getTime() - 7 * 86400000);
   const in7Days = new Date(now.getTime() + 7 * 86400000);
 
+  // Receita agendada: a clínica quase não marca atendimentos como "Concluído",
+  // então a receita só de concluídos ficava em R$ 0,00. Agendado = todo
+  // atendimento não cancelado do mês, pelo valor cobrado ou o preço do serviço.
+  const scheduledSelect = { chargedCents: true, service: { select: { priceCents: true } } } as const;
+  const [scheduledThisMonth, scheduledPrevMonth] = await Promise.all([
+    prisma.appointment.findMany({
+      where: { tenantId, status: { not: 'CANCELLED' }, startAt: { gte: monthStart, lte: monthEnd } },
+      select: scheduledSelect,
+    }),
+    prisma.appointment.findMany({
+      where: { tenantId, status: { not: 'CANCELLED' }, startAt: { gte: prevMonthStart, lte: prevMonthEnd } },
+      select: scheduledSelect,
+    }),
+  ]);
+  const valueOf = (a: { chargedCents: number | null; service: { priceCents: number | null } }) => a.chargedCents ?? a.service.priceCents ?? 0;
+  const scheduledRevenueCents = scheduledThisMonth.reduce((s, a) => s + valueOf(a), 0);
+  const scheduledPrevCents = scheduledPrevMonth.reduce((s, a) => s + valueOf(a), 0);
+  const pricedThisMonth = scheduledThisMonth.filter((a) => valueOf(a) > 0);
+  const scheduledAvgTicketCents = pricedThisMonth.length ? Math.round(scheduledRevenueCents / pricedThisMonth.length) : 0;
+  const scheduledChangePct = scheduledPrevCents > 0 ? Math.round(((scheduledRevenueCents - scheduledPrevCents) / scheduledPrevCents) * 100) : null;
+
   const [
     pendingConfirmations,
     newCustomersThisMonth,
@@ -241,5 +262,9 @@ export async function getDashboardStats(tenantId: string, chartDays = 14) {
     forecastUnpricedCount,
     appointmentsThisWeek: weekCount,
     weekChangePct,
+    scheduledRevenueCents,
+    scheduledChangePct,
+    scheduledAvgTicketCents,
+    completedCount,
   };
 }

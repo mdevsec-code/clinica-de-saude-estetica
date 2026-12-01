@@ -373,6 +373,11 @@ export interface DashboardStats {
   forecastUnpricedCount: number;
   appointmentsThisWeek: number;
   weekChangePct: number | null;
+  // Todo atendimento não cancelado do mês (valor cobrado ou preço do serviço).
+  scheduledRevenueCents: number;
+  scheduledChangePct: number | null;
+  scheduledAvgTicketCents: number;
+  completedCount: number;
 }
 
 // --- WhatsApp (conexão por QR code + mensagens automáticas) ---

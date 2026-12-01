@@ -53,6 +53,26 @@ body {
   overflow-x: clip;
 }
 
+/* Chão de neve fixo (SnowGround.vue): altura e o respiro no fim da página
+   para o último bloco não ficar escondido atrás dele. */
+:root {
+  --snow-ground-h: clamp(40px, 4vw + 20px, 76px);
+}
+
+:root.has-snow-ground--compact {
+  --snow-ground-h: 26px;
+}
+
+:root.has-snow-ground #app {
+  padding-bottom: var(--snow-ground-h);
+}
+
+/* Sem frestas entre seções ao rolar: a rolagem suave move a página em frações
+   de pixel e, entre duas seções, aparecia uma linha de 1px da cor de fundo. */
+:root:not([data-theme]) main section + section {
+  margin-top: -1px;
+}
+
 ::selection {
   background: var(--color-rose-300);
   color: var(--color-rose-900);

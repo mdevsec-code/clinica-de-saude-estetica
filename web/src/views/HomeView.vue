@@ -459,7 +459,8 @@ section {
 
 /* ========== Topo ========== */
 .hero {
-  overflow: hidden;
+  /* Só horizontal: a neve acumulada (SnowDrift) passa 3px para baixo. */
+  overflow-x: clip;
   padding-block: clamp(32px, 3vw + 16px, 64px) var(--section-y);
   background: var(--color-bg);
 }
@@ -581,8 +582,10 @@ section {
   background: var(--color-rose-100);
 }
 
+/* Na noite o fio dourado já emoldura; o fundo deslocado aparecia como um
+   retângulo escuro quando a foto sobe com a profundidade. */
 .hero--night .hero__arch-bg {
-  background: rgba(199, 157, 79, 0.16);
+  display: none;
 }
 
 .hero__photo {

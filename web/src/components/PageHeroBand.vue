@@ -66,7 +66,7 @@ onUnmounted(() => revertSplit());
    vai no próprio título e na descrição) e sem degradê de fundo. */
 .page-hero {
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   padding-block: var(--space-8) var(--space-7);
   background: var(--color-rose-100);
 }

@@ -1,4 +1,4 @@
-o <script setup lang="ts">
+<script setup lang="ts">
 // Neve de Natal: um <canvas> fixo sobre a página, que não recebe clique.
 // Três profundidades — fundo (pequenos, lentos, muitos), meio (médios, alguns
 // cristais de 6 pontas girando) e frente (poucos, grandes, desfocados, mais
