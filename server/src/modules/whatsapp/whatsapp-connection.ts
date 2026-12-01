@@ -27,6 +27,8 @@ interface TenantConnection {
   // Evita reconectar em loop quando a própria clínica desconectou.
   manualStop: boolean;
   queue: Promise<unknown>;
+  // Conexão em andamento (uma por vez, ver connectWhatsapp).
+  connecting: Promise<void> | null;
 }
 
 // Mensagem recebida de uma pessoa (não de grupo/status/canal, não enviada
@@ -122,7 +124,7 @@ function sessionDir(tenantId: string) {
 function getConnection(tenantId: string): TenantConnection {
   let conn = connections.get(tenantId);
   if (!conn) {
-    conn = { socket: null, status: 'disconnected', qrDataUrl: null, phone: null, manualStop: false, queue: Promise.resolve() };
+    conn = { socket: null, status: 'disconnected', qrDataUrl: null, phone: null, manualStop: false, queue: Promise.resolve(), connecting: null };
     connections.set(tenantId, conn);
   }
   return conn;
@@ -142,9 +144,25 @@ export function isWhatsappConnected(tenantId: string) {
   return getConnection(tenantId).status === 'connected';
 }
 
-export async function connectWhatsapp(tenantId: string): Promise<void> {
+// Uma conexão por vez: entre o início e o socket ficar registrado há várias
+// esperas (carregar o Baileys, ler a sessão, até 10 s consultando a versão).
+// Se a reconexão automática, a restauração ao subir e o botão "Conectar"
+// chamassem nessa janela, nasciam dois sockets com a mesma sessão — o
+// WhatsApp entrega as respostas a um só e o outro fica "surdo".
+export function connectWhatsapp(tenantId: string): Promise<void> {
   const conn = getConnection(tenantId);
-  if (conn.socket && conn.status !== 'disconnected') return;
+  if (conn.connecting) return conn.connecting;
+  if (conn.socket && conn.status !== 'disconnected') return Promise.resolve();
+  conn.connecting = openSocket(tenantId).finally(() => {
+    conn.connecting = null;
+  });
+  return conn.connecting;
+}
+
+let socketSeq = 0;
+
+async function openSocket(tenantId: string): Promise<void> {
+  const conn = getConnection(tenantId);
   conn.manualStop = false;
   const baileys = await importEsm('@whiskeysockets/baileys');
   const makeWASocket = (baileys as unknown as { default: typeof baileys.makeWASocket }).default ?? baileys.makeWASocket;
@@ -178,6 +196,13 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
     getMessage: async (key) => (key.id ? sentMessages.get(`${tenantId}:${key.id}`) : undefined),
     msgRetryCounterCache: msgRetryCounterCache as never,
   });
+  // Socket anterior ainda vivo (não deveria): encerra antes de trocar, senão os
+  // dois disputam a mesma sessão.
+  if (conn.socket && conn.socket !== socket) {
+    logger.warn({ tenantId }, 'WhatsApp: socket anterior ainda aberto, encerrando');
+    conn.socket.end(undefined);
+  }
+  const seq = ++socketSeq;
   conn.socket = socket;
 
   socket.ev.on('creds.update', saveCreds);
@@ -268,7 +293,14 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
   socket.ev.on('connection.update', async (update) => {
     // Evento atrasado de um socket já substituído não pode zerar o atual nem
     // agendar outra reconexão (dois sockets com a mesma sessão se derrubam).
-    if (conn.socket !== socket) return;
+    if (conn.socket !== socket) {
+      // Socket substituído que ainda abriu: fecha para não disputar a sessão.
+      if (update.connection === 'open') {
+        logger.warn({ tenantId, seq }, 'WhatsApp: socket antigo abriu, encerrando');
+        socket.end(undefined);
+      }
+      return;
+    }
     if (update.qr) {
       conn.status = 'qr';
       conn.qrDataUrl = await QRCode.toDataURL(update.qr, { margin: 1, width: 320 });
@@ -277,13 +309,13 @@ export async function connectWhatsapp(tenantId: string): Promise<void> {
       conn.status = 'connected';
       conn.qrDataUrl = null;
       conn.phone = socket.user?.id?.split(':')[0]?.split('@')[0] ?? null;
-      logger.warn({ tenantId }, 'WhatsApp conectado');
+      logger.warn({ tenantId, seq }, 'WhatsApp conectado');
     }
     if (update.connection === 'close') {
       conn.socket = null;
       conn.qrDataUrl = null;
       const statusCode = (update.lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
-      logger.warn({ tenantId, statusCode, reason: update.lastDisconnect?.error?.message }, 'WhatsApp: conexão fechada');
+      logger.warn({ tenantId, seq, statusCode, reason: update.lastDisconnect?.error?.message }, 'WhatsApp: conexão fechada');
       if (statusCode === baileys.DisconnectReason.loggedOut) {
         // Desconectado pelo celular ("Aparelhos conectados" > sair): a
         // sessão salva não serve mais — apaga para o próximo "Conectar"

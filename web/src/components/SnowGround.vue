@@ -16,39 +16,45 @@ onMounted(() => {
 });
 onUnmounted(() => document.documentElement.classList.remove('has-snow-ground', 'has-snow-ground--compact'));
 
-// Geada dos cantos de cima: galhos de gelo saindo do canto (0,0) em leque,
-// cada um com ramos curtos alternados. Gerada uma vez, em coordenadas de um
-// quadrado 200×200 (o canto direito é o mesmo desenho espelhado).
-function frostPath() {
-  const branches = [
-    { a: 6, len: 150 },
-    { a: 20, len: 118 },
-    { a: 34, len: 168 },
-    { a: 47, len: 104 },
-    { a: 60, len: 158 },
-    { a: 73, len: 112 },
-    { a: 85, len: 140 },
-  ];
-  let d = '';
-  for (const { a, len } of branches) {
-    const rad = (a * Math.PI) / 180;
-    const ex = Math.cos(rad) * len;
-    const ey = Math.sin(rad) * len;
-    d += `M0 0L${ex.toFixed(1)} ${ey.toFixed(1)}`;
-    // Ramos: a cada 18% do galho, um par em "V" que encurta na ponta.
-    for (let t = 0.22; t < 0.95; t += 0.18) {
-      const px = Math.cos(rad) * len * t;
-      const py = Math.sin(rad) * len * t;
-      const twig = len * 0.16 * (1 - t * 0.7);
-      for (const side of [1, -1]) {
-        const ta = rad + side * 0.6;
-        d += `M${px.toFixed(1)} ${py.toFixed(1)}L${(px + Math.cos(ta) * twig).toFixed(1)} ${(py + Math.sin(ta) * twig).toFixed(1)}`;
-      }
+// Flocos de neve dos cantos de cima: cristal de 6 braços (a geada em galhos
+// parecia teia de aranha). Cada braço tem o eixo, três pares de ramos a 60°
+// que encurtam em direção à ponta e uma pequena ponta em "V"; no centro, um
+// hexágono. Desenhado uma vez, centrado em (0,0) com braço de 100 unidades.
+function snowflakePath() {
+  const arm: Array<[number, number, number, number]> = [[0, 0, 0, -100]];
+  for (const [t, len] of [[0.32, 30], [0.56, 24], [0.78, 15]] as const) {
+    const y = -100 * t;
+    for (const side of [1, -1]) {
+      const a = (side * 60 * Math.PI) / 180; // 60° para fora do eixo
+      arm.push([0, y, Math.sin(a) * len, y - Math.cos(a) * len]);
     }
   }
-  return d;
+  arm.push([0, -100, 6, -92], [0, -100, -6, -92]); // ponta em "V"
+  let d = '';
+  for (let k = 0; k < 6; k++) {
+    const r = (k * Math.PI) / 3;
+    const rot = (x: number, y: number) => [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
+    for (const [x1, y1, x2, y2] of arm) {
+      const [a, b] = rot(x1, y1);
+      const [c, e] = rot(x2, y2);
+      d += `M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${e.toFixed(1)}`;
+    }
+  }
+  // Hexágono central.
+  const hex = Array.from({ length: 6 }, (_, k) => {
+    const a = (k * Math.PI) / 3 + Math.PI / 6;
+    return `${(Math.cos(a) * 14).toFixed(1)} ${(Math.sin(a) * 14).toFixed(1)}`;
+  });
+  return `${d}M${hex.join('L')}Z`;
 }
-const frost = frostPath();
+const snowflake = snowflakePath();
+// Composição do canto (em % da caixa): um floco grande saindo pelo canto e
+// dois menores ao lado. `spin`: segundos por volta (giro bem lento).
+const cornerFlakes = [
+  { x: 22, y: 22, size: 78, spin: 90 },
+  { x: 74, y: 18, size: 26, spin: -70 },
+  { x: 20, y: 76, size: 22, spin: 80 },
+];
 
 // Montes de neve mais altos nos dois cantos de baixo (neve acumulada subindo
 // pela borda da tela), por cima do chão.
@@ -113,17 +119,24 @@ const sparkles = [
     </svg>
   </div>
 
-  <!-- Geada nos cantos de cima. -->
+  <!-- Flocos de neve nos cantos de cima (no painel só no direito: o
+       esquerdo é o menu). -->
   <div
-    v-for="side in ['left', 'right']"
+    v-for="side in compact ? ['right'] : ['left', 'right']"
     :key="`frost-${side}`"
     class="frost"
     :class="[`frost--${side}`, { 'frost--compact': compact }]"
     aria-hidden="true"
   >
-    <svg viewBox="0 0 200 200" class="frost__svg">
-      <path :d="frost" class="frost__glow" />
-      <path :d="frost" class="frost__lines" />
+    <svg
+      v-for="(f, i) in cornerFlakes"
+      :key="i"
+      class="frost__flake"
+      viewBox="-110 -110 220 220"
+      :style="{ left: `${f.x}%`, top: `${f.y}%`, width: `${f.size}%`, animationDuration: `${Math.abs(f.spin)}s`, animationDirection: f.spin < 0 ? 'reverse' : 'normal' }"
+    >
+      <path :d="snowflake" class="frost__glow" />
+      <path :d="snowflake" class="frost__lines" />
     </svg>
   </div>
 </template>
@@ -199,9 +212,28 @@ const sparkles = [
   aspect-ratio: 1;
   z-index: 41;
   pointer-events: none;
-  opacity: 0.85;
-  -webkit-mask-image: radial-gradient(circle at 0 0, #000 0%, #000 35%, transparent 72%);
-  mask-image: radial-gradient(circle at 0 0, #000 0%, #000 35%, transparent 72%);
+  opacity: 0.92;
+}
+
+/* Cada floco centrado no seu ponto; gira devagar (sem giro com "reduzir movimento"). */
+.frost__flake {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  overflow: visible;
+  animation: flake-spin 90s linear infinite;
+}
+
+@keyframes flake-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost__flake {
+    animation: none;
+  }
 }
 
 .frost--left {
@@ -218,27 +250,23 @@ const sparkles = [
   opacity: 0.6;
 }
 
-.frost__svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .frost__glow,
 .frost__lines {
   fill: none;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-/* Halo dourado claro por baixo (aparece no creme), traço branco por cima. */
+/* Halo dourado claro por baixo (aparece no creme e no escuro), cristal
+   branco por cima. Traço em unidades do desenho: engrossa com o floco. */
 .frost__glow {
-  stroke: rgba(214, 178, 112, 0.45);
-  stroke-width: 3.2;
+  stroke: rgba(214, 178, 112, 0.55);
+  stroke-width: 11;
 }
 
 .frost__lines {
   stroke: #ffffff;
-  stroke-width: 1.3;
+  stroke-width: 5;
 }
 
 .ground__sparkle {
