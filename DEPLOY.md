@@ -149,11 +149,15 @@ ssh root@<IP> 'tar -xf /tmp/server.tar -C /opt/noely && rm /tmp/server.tar \
 Atualizar o site: o build precisa de `web/.env.production` (fora do git)
 com `VITE_API_URL="https://api.noelycerqueira.com.br"`. A versão anterior
 fica em `/var/www/noely-site.old` para voltar rápido se precisar.
+Os arquivos de `assets/` dos últimos 30 dias são copiados para a versão
+nova: uma aba aberta antes da publicação (comum no Safari do iPhone) ainda
+pede os arquivos antigos, e sem eles a página não aparecia (o site também
+recarrega sozinho nesse caso — `vite:preloadError` em `web/src/main.ts`).
 
 ```bash
 cd web && npm run build && tar -czf /tmp/site.tgz -C dist .
 scp /tmp/site.tgz root@<IP>:/tmp/
-ssh root@<IP> 'rm -rf /var/www/noely-site.new && mkdir /var/www/noely-site.new   && tar -xzf /tmp/site.tgz -C /var/www/noely-site.new && chown -R www-data:www-data /var/www/noely-site.new   && rm -rf /var/www/noely-site.old && mv /var/www/noely-site /var/www/noely-site.old   && mv /var/www/noely-site.new /var/www/noely-site'
+ssh root@<IP> 'rm -rf /var/www/noely-site.new && mkdir /var/www/noely-site.new   && tar -xzf /tmp/site.tgz -C /var/www/noely-site.new   && (cd /var/www/noely-site && find assets -type f -mtime -30 -exec cp -n --parents {} /var/www/noely-site.new/ \;)   && chown -R www-data:www-data /var/www/noely-site.new   && rm -rf /var/www/noely-site.old && mv /var/www/noely-site /var/www/noely-site.old   && mv /var/www/noely-site.new /var/www/noely-site'
 ```
 
 ## Google Agenda

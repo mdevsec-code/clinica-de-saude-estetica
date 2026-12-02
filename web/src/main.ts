@@ -15,4 +15,22 @@ import './styles/global.css';
 // index.html exatamente para permitir isso.
 initSmoothScroll();
 
+// Aba aberta antes de uma publicação (o Safari do iPhone "acorda" abas
+// antigas com o código velho na memória): ao abrir uma página ela pede o
+// arquivo da versão anterior, que não existe mais (404), e a página não
+// aparece — sobravam só cabeçalho e rodapé. Recarrega uma vez para pegar a
+// versão nova; a trava de 10 s evita recarregar em loop se o erro for outro.
+window.addEventListener('vite:preloadError', (event) => {
+  let last = 0;
+  try {
+    last = Number(sessionStorage.getItem('preload-reload-at')) || 0;
+    if (Date.now() - last < 10_000) return;
+    sessionStorage.setItem('preload-reload-at', String(Date.now()));
+  } catch {
+    /* sem sessionStorage: recarrega mesmo assim */
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 createApp(App).use(createPinia()).use(router).directive('stagger', vStagger).mount('#app');
