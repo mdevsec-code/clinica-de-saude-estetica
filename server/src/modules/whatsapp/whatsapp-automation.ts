@@ -5,6 +5,7 @@ import pino from 'pino';
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import { listMessageTemplates } from '../messages/messages.service';
+import { anaServes, isAnaPaused, pauseAna, queueForAna } from './ana';
 import { describeAppointment, notify } from '../notifications/notifications.service';
 import {
   isWhatsappConnected,
@@ -336,6 +337,17 @@ async function handleIncoming(message: IncomingWhatsappMessage) {
       }
     }
 
+    // Ana (atendente virtual): responde no lugar da Saudação — a não ser que
+    // a Noely tenha assumido esta conversa pelo celular (ver ana.ts).
+    if (anaServes(phoneDigits)) {
+      if (await isAnaPaused(tenantId, phoneDigits)) {
+        logger.info({ phone: maskPhone(phoneDigits) }, 'Ana calada: a Noely assumiu esta conversa');
+        return;
+      }
+      queueForAna(message);
+      return;
+    }
+
     // 1. Saudação: só quando a conversa estava parada.
     if (!claimsWelcome) {
       if (silentMinutes < WELCOME_SILENCE_MINUTES) {
@@ -391,7 +403,11 @@ async function sendWelcomeWithRetry(tenantId: string, jid: string, text: string)
 }
 
 onIncomingWhatsappMessage(handleIncoming);
-onOutgoingWhatsappMessage(touchConversation);
+// A Noely escreveu pelo celular: conversa ativa e a Ana fica calada nela.
+onOutgoingWhatsappMessage(async (tenantId, phone) => {
+  await touchConversation(tenantId, phone);
+  if (anaServes(phone)) await pauseAna(tenantId, phone);
+});
 
 // --- 5. Proposta de novo horário ---------------------------------------
 // Agendamento futuro que começa antes da abertura do dia — hoje, o sábado

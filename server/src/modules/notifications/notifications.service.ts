@@ -6,7 +6,8 @@ import { prisma } from '../../lib/prisma';
 // Guardado no banco para todas as telas abertas (Noely e recepção) verem o
 // mesmo; só os últimos 30 dias ficam.
 
-export type NotificationKind = 'BOOKED' | 'CANCELLED' | 'CONFIRMED' | 'RESCHEDULED';
+// HANDOFF: a Ana (bot do WhatsApp) pediu que a Noely assuma uma conversa.
+export type NotificationKind = 'BOOKED' | 'CANCELLED' | 'CONFIRMED' | 'RESCHEDULED' | 'HANDOFF';
 
 const KEEP_DAYS = 30;
 

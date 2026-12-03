@@ -154,8 +154,13 @@ async function insertVisit(
   }
 }
 
+// Nome com que os agendamentos da Ana aparecem no painel ("Marcado por …").
+export const BOT_BOOKER_NAME = 'Ana (bot do WhatsApp)';
+
 // Agendamento pelo site: um ou mais serviços, só nos horários livres.
-export async function createAppointment(input: CreateVisitInput) {
+// A Ana (bot do WhatsApp) usa a mesma regra de horários do site; o
+// agendamento dela fica marcado com o nome do bot, como os da equipe.
+export async function createAppointment(input: CreateVisitInput, via: 'site' | 'bot' = 'site') {
   const services = await loadServices(input.tenantId, input.serviceIds);
   const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: input.tenantId } });
   const requestedStart = parseStart(input.startAt);
@@ -169,7 +174,10 @@ export async function createAppointment(input: CreateVisitInput) {
     throw new ConflictError('Este horário não está mais disponível. Escolha outro.');
   }
 
-  const { created, visitEnd } = await insertVisit(input, services, requestedStart, 'PUBLIC_SITE');
+  const { created, visitEnd } =
+    via === 'bot'
+      ? await insertVisit({ ...input, createdByName: BOT_BOOKER_NAME }, services, requestedStart, 'INTERNAL')
+      : await insertVisit(input, services, requestedStart, 'PUBLIC_SITE');
   // Resposta minimizada de propósito (item 59 do escopo — LGPD): nada de ids
   // internos de tenant/customer, só o suficiente para a tela de confirmação.
   return {

@@ -12,7 +12,7 @@ import { useAuthStore } from '@/stores/auth';
 interface AppNotification {
   id: string;
   // TASKS é aviso do próprio painel (não vem do servidor).
-  kind: 'BOOKED' | 'CANCELLED' | 'CONFIRMED' | 'RESCHEDULED' | 'TASKS';
+  kind: 'BOOKED' | 'CANCELLED' | 'CONFIRMED' | 'RESCHEDULED' | 'TASKS' | 'HANDOFF';
   title: string;
   body: string;
   actorUserId: string | null;
@@ -202,7 +202,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisible);
 });
 
-const ICON: Record<AppNotification['kind'], string> = { BOOKED: '＋', CANCELLED: '✕', CONFIRMED: '✓', RESCHEDULED: '↻', TASKS: '☰' };
+const ICON: Record<AppNotification['kind'], string> = { BOOKED: '＋', CANCELLED: '✕', CONFIRMED: '✓', RESCHEDULED: '↻', TASKS: '☰', HANDOFF: '💬' };
 function ago(iso: string) {
   const min = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
   if (min < 1) return 'agora';

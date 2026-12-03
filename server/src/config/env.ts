@@ -29,6 +29,13 @@ const envSchema = z.object({
   // Opcional: padrão server/.whatsapp-session. Contém as credenciais da
   // sessão — fora do repositório (.gitignore) e fora de pastas públicas.
   WHATSAPP_SESSION_DIR: z.string().optional(),
+  // Ana, a atendente virtual do WhatsApp (modules/whatsapp/ana.ts). Só
+  // responde com a chave da Anthropic E ANA_ENABLED=1. Com ANA_TEST_PHONES
+  // (números separados por vírgula), responde só a esses números — os
+  // demais continuam recebendo a Saudação de sempre.
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANA_ENABLED: z.enum(['0', '1']).default('0'),
+  ANA_TEST_PHONES: z.string().optional(),
   // Google Agenda da clínica (ver modules/google-calendar) — opcionais pelo
   // mesmo motivo do WhatsApp: sem as duas primeiras, a integração fica
   // desligada e o agendamento funciona igual. Autentica por conta de serviço

@@ -630,6 +630,9 @@ model WhatsappContact {
   // Última mensagem da conversa em qualquer sentido: da pessoa, da Noely
   // pelo celular ou automática.
   lastActivityAt DateTime? @db.Timestamptz(3)
+  // A Noely respondeu pelo celular (ou a Ana chamou por ela): a Ana fica
+  // calada nesta conversa até esta hora, para não atravessar a conversa.
+  anaPausedUntil DateTime? @db.Timestamptz(3)
 
   @@unique([tenantId, phoneKey])
 }
