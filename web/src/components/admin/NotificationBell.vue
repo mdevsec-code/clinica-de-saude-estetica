@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { apiRequest } from '@/services/api';
 import { useAuthStore } from '@/stores/auth';
+import { enablePush, installAppManifest, pushState, type PushState } from '@/services/push';
 
 // Sino do painel: a cada 15 s busca as últimas mudanças da agenda (cliente
 // agendou pelo site, confirmou/remarcou pelo WhatsApp, alguém da equipe
@@ -179,7 +180,25 @@ const onVisible = () => document.visibilityState === 'visible' && poll();
 
 let timer: ReturnType<typeof setInterval> | undefined;
 let whatsappTimer: ReturnType<typeof setInterval> | undefined;
+// Aviso no celular quando a Ana chama a Noely (ver services/push.ts).
+const push = ref<PushState>('unsupported');
+const pushBusy = ref(false);
+const pushError = ref('');
+async function turnOnPush() {
+  pushBusy.value = true;
+  pushError.value = '';
+  try {
+    push.value = await enablePush();
+  } catch (err) {
+    pushError.value = err instanceof Error ? err.message : 'Não foi possível ativar.';
+  } finally {
+    pushBusy.value = false;
+  }
+}
+
 onMounted(() => {
+  installAppManifest();
+  pushState().then((s) => (push.value = s)).catch(() => {});
   poll();
   timer = setInterval(poll, POLL_MS);
   // Depois do primeiro toque na página: antes disso o navegador não deixa tocar.
@@ -247,6 +266,17 @@ function ago(iso: string) {
     <Transition name="bell-pop">
       <div v-if="open" class="bell__panel" role="dialog" aria-label="Últimas notificações">
         <p class="bell__head">Últimas atualizações da agenda</p>
+        <div v-if="push !== 'unsupported'" class="bell__push">
+          <template v-if="push === 'on'">🔔 Avisos da Ana ativados neste aparelho.</template>
+          <template v-else-if="push === 'needs-home-screen'">
+            Para receber no iPhone os avisos da Ana: no Safari, toque em Compartilhar → <strong>Adicionar à Tela de Início</strong> e abra o painel por esse ícone.
+          </template>
+          <template v-else-if="push === 'denied'">Notificações bloqueadas. Libere em Ajustes → Notificações → Noely.</template>
+          <button v-else type="button" class="bell__push-btn" :disabled="pushBusy" @click="turnOnPush">
+            {{ pushBusy ? 'Ativando…' : 'Receber avisos da Ana neste celular' }}
+          </button>
+          <p v-if="pushError" class="bell__push-err">{{ pushError }}</p>
+        </div>
         <p v-if="!items.length" class="bell__empty">Nada por aqui ainda. Quando uma cliente agendar, confirmar ou desmarcar, aparece aqui.</p>
         <ul v-else class="bell__list">
           <li v-for="n in items" :key="n.id" class="bell__item">
@@ -424,6 +454,32 @@ function ago(iso: string) {
   border-color: var(--color-rose-300);
 }
 
+.bell__push {
+  margin: 0 0 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 10px;
+  background: rgba(183, 110, 121, 0.08);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.bell__push-btn {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: #b76e79;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bell__push-btn:disabled {
+  opacity: 0.6;
+}
+.bell__push-err {
+  margin: 0.4rem 0 0;
+  color: #b3261e;
+}
 .bell__head {
   margin: 0 0 var(--space-2);
   font-size: max(0.8rem, 13px);

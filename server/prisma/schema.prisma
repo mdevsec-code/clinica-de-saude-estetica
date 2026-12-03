@@ -33,6 +33,7 @@ model Tenant {
   settings          TenantSettings?
   siteContent       SiteContent?
   notifications     Notification[]
+  pushSubscriptions PushSubscription[]
   tasks             Task[]
   expenses          Expense[]
   inventoryItems    InventoryItem[]
@@ -635,4 +636,19 @@ model WhatsappContact {
   anaPausedUntil DateTime? @db.Timestamptz(3)
 
   @@unique([tenantId, phoneKey])
+}
+
+// Celular/navegador que pediu notificação (Web Push) — hoje só para quando a
+// Ana chama a Noely.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([tenantId])
 }

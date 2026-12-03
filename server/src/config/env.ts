@@ -36,6 +36,10 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   ANA_ENABLED: z.enum(['0', '1']).default('0'),
   ANA_TEST_PHONES: z.string().optional(),
+  // Web Push (notificação no celular quando a Ana chama a Noely). Gerar com
+  // npx web-push generate-vapid-keys.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
   // Google Agenda da clínica (ver modules/google-calendar) — opcionais pelo
   // mesmo motivo do WhatsApp: sem as duas primeiras, a integração fica
   // desligada e o agendamento funciona igual. Autentica por conta de serviço
