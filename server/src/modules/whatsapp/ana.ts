@@ -84,6 +84,21 @@ const pending = new Map<string, Pending>();
 const running = new Map<string, Promise<void>>();
 const history = new Map<string, { messages: Anthropic.MessageParam[]; at: number }>();
 
+// A automação acabou de responder (ex.: "SIM" da confirmação): um "bom dia" ou
+// "obrigada" que veio junto não precisa de outra resposta da Ana.
+const autoRepliedAt = new Map<string, number>();
+const AUTO_REPLY_QUIET_MS = 15 * 60_000;
+const SMALL_TALK_RE = /^(oi+|ola|bom dia|boa tarde|boa noite|obrigad[ao]|muito obrigad[ao]|ok|okay|blz|beleza|certo|perfeito|ta bom|tudo bem|amem|[\s\p{P}\p{Extended_Pictographic}]*)$/u;
+
+export function noteAutoReply(tenantId: string, phoneDigits: string) {
+  autoRepliedAt.set(`${tenantId}:${contactKey(phoneDigits)}`, Date.now());
+}
+
+function isSmallTalk(text: string) {
+  const plain = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[!.,?]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return SMALL_TALK_RE.test(plain);
+}
+
 export function queueForAna(message: IncomingWhatsappMessage) {
   const key = `${message.tenantId}:${contactKey(message.phoneDigits)}`;
   const text = message.text.trim() || '[a pessoa enviou um áudio, foto, vídeo ou figurinha — você não consegue ver nem ouvir]';
@@ -94,6 +109,10 @@ export function queueForAna(message: IncomingWhatsappMessage) {
     last: message,
     timer: setTimeout(() => {
       pending.delete(key);
+      if (Date.now() - (autoRepliedAt.get(key) ?? 0) < AUTO_REPLY_QUIET_MS && entry.texts.every(isSmallTalk)) {
+        logger.info('Ana calada: só cumprimento logo depois de uma resposta automática');
+        return;
+      }
       const previous = running.get(key) ?? Promise.resolve();
       const next = previous
         .then(() => answer(key, entry.last, entry.texts.join('\n')))
@@ -153,7 +172,7 @@ function systemPrompt(ctx: Awaited<ReturnType<typeof clinicContext>>) {
 - Você é uma inteligência artificial. Na primeira mensagem de cada conversa, apresente-se como "Ana, assistente virtual da clínica". Se perguntarem se é uma pessoa ou um robô, diga com naturalidade que é uma assistente virtual e que a Dra. Noely pode assumir a conversa quando a pessoa quiser. Na apresentação, só cumprimente e pergunte como pode ajudar (não liste o que você faz).
 - Ao falar da Noely com a pessoa, diga sempre "Dra. Noely".
 - Tom: formal, simpático e acolhedor, como uma recepcionista atenciosa. Trate por "você". Use o primeiro nome da pessoa quando souber.
-- Seja MUITO sucinta: no máximo duas ou três frases curtas por resposta, numa mensagem só. Responda só o que foi perguntado. Não informe preço, duração ou link se a pessoa não pediu. Não repita o que você já disse antes na conversa.
+- Seja MUITO sucinta: no máximo duas ou três frases curtas por resposta, numa mensagem só. Responda só o que foi perguntado. Ao falar de um procedimento, pode informar o valor e a duração (do catálogo) em poucas palavras. Não repita o que você já disse antes na conversa.
 - Fale de um jeito simples, para quem não entende nada de estética: frases curtas, palavras do dia a dia. Evite termos técnicos (como "toxina botulínica", "ácido hialurônico", "colágeno", "enzimas", "subcutâneo"); quando não der para evitar, explique em poucas palavras o que é. Explique para que serve e como é feito, de forma simples, e não como funciona por dentro.
 - Sem títulos, sem tabelas, sem listas longas, sem markdown. Para destacar, use no máximo *negrito* do WhatsApp. Emojis com moderação (no máximo um por mensagem, e nem sempre).
 - Escreva sempre em português do Brasil.

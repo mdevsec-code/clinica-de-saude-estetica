@@ -5,7 +5,7 @@ import pino from 'pino';
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import { listMessageTemplates } from '../messages/messages.service';
-import { anaServes, isAnaPaused, pauseAna, queueForAna } from './ana';
+import { anaServes, isAnaPaused, noteAutoReply, pauseAna, queueForAna } from './ana';
 import { describeAppointment, notify } from '../notifications/notifications.service';
 import {
   isWhatsappConnected,
@@ -313,6 +313,7 @@ async function handleIncoming(message: IncomingWhatsappMessage) {
       const offer = offers.find((a) => phoneKey(a.customer.whatsapp) === key);
       if (offer) {
         await acceptReschedule(tenantId, timezone, offer, replyJid, phoneDigits);
+        noteAutoReply(tenantId, phoneDigits);
         return;
       }
 
@@ -326,6 +327,7 @@ async function handleIncoming(message: IncomingWhatsappMessage) {
         const visit = await visitOf(appt);
         await prisma.appointment.updateMany({ where: { id: { in: visit.map((a) => a.id) } }, data: { clientConfirmedAt: new Date() } });
         logger.info({ appointmentId: appt.id }, 'Paciente confirmou pelo WhatsApp');
+        noteAutoReply(tenantId, phoneDigits);
         const info = await describeAppointment(tenantId, visit.map((a) => a.id));
         if (info) await notify(tenantId, 'CONFIRMED', 'Cliente confirmou pelo WhatsApp', info.text);
         const thanks = await enabledTemplate(tenantId, 'CONFIRMATION_THANKS');
