@@ -12,7 +12,7 @@ const isStandalone = () =>
 // O manifesto (ícone de app, abre em /admin) só entra no painel: quem
 // adiciona o site público à Tela de Início não deve cair no login do painel.
 export function installAppManifest() {
-  for (const [rel, href] of [['manifest', '/app/manifest.webmanifest'], ['apple-touch-icon', '/app/icon-180.png']]) {
+  for (const [rel, href] of [['manifest', '/app/manifest.json'], ['apple-touch-icon', '/app/icon-180.png']]) {
     if (document.querySelector(`link[rel="${rel}"]`)) continue;
     const link = document.createElement('link');
     link.rel = rel;
