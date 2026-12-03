@@ -16,7 +16,7 @@ import { phoneKey, replyWhatsapp, type IncomingWhatsappMessage } from './whatsap
 //    mesma marca (o agendamento aparece no painel "por Ana (bot do WhatsApp)").
 //  - Remarcar, cancelar, queixa, dúvida de saúde ou qualquer coisa fora do
 //    alcance: chama a Noely (aviso no sino do painel) e fica calada na conversa.
-//  - A Noely respondeu pelo celular: a Ana fica calada nessa conversa por 20 min
+//  - A Noely respondeu pelo celular: a Ana fica calada nessa conversa por 10 min
 //    (renovados a cada mensagem dela).
 // O "SIM" das confirmações continua com a automação de sempre
 // (whatsapp-automation.ts), que roda antes da Ana.
@@ -24,7 +24,7 @@ import { phoneKey, replyWhatsapp, type IncomingWhatsappMessage } from './whatsap
 const logger = pino({ level: 'info' }).child({ module: 'whatsapp-ana' });
 
 const MODEL = 'claude-haiku-5-5';
-const PAUSE_MINUTES = 20;
+const PAUSE_MINUTES = 10;
 // Mensagens em sequência ("Oi" / "tudo bem?" / "queria saber do botox")
 // viram uma resposta só: espera a pessoa parar de digitar.
 const BURST_WAIT_MS = 10_000;
