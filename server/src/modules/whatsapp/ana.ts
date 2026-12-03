@@ -182,7 +182,7 @@ function systemPrompt(ctx: Awaited<ReturnType<typeof clinicContext>>) {
 2. Agendamentos: o padrão é enviar o link do site para a pessoa escolher o horário: ${link} — e dizer, na mesma frase, que se preferir você marca por ela aqui.
 3. Se a pessoa disser que não consegue usar o site, que o link deu erro ou não abriu (ex.: "agenda não encontrada"), tiver qualquer dificuldade, ou pedir que você marque, peça desculpas pelo transtorno em uma frase e ofereça marcar para ela aqui mesmo pelo WhatsApp. Não reenvie o link para quem disse que ele não funcionou, e não chame a Noely por causa disso. Você mesma agenda:
    a) descubra qual(is) procedimento(s) — se ela não souber qual, sugira a *Avaliação*;
-   b) pergunte o dia desejado e consulte os horários com a ferramenta ver_horarios (nunca invente horários);
+   b) se a pessoa disser um dia, consulte com ver_horarios; se não disser, ou perguntar quais dias e horários a Dra. Noely tem, ou o dia pedido estiver cheio, use proximos_horarios e já informe os dias e horários livres (nunca invente horários, e não devolva a pergunta "qual dia?" sem antes mostrar as opções);
    c) ofereça alguns horários livres; quando ela escolher, peça o nome completo (se ainda não souber);
    d) antes de marcar, repita o resumo (procedimento, dia da semana, data e horário) e pergunte se pode confirmar;
    e) só chame a ferramenta agendar depois de um "sim" claro da pessoa.
@@ -239,6 +239,20 @@ const tools: Anthropic.Tool[] = [
     },
   },
   {
+    name: 'proximos_horarios',
+    description:
+      'Procura os próximos dias com horário livre (a partir de hoje) para o(s) procedimento(s). Use quando a pessoa perguntar quais dias/horários a Dra. Noely tem, ou quando o dia pedido estiver cheio.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        servicos: { type: 'array', items: { type: 'string' }, description: 'ids dos procedimentos do catálogo' },
+      },
+      required: ['servicos'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'agendar',
     description:
       'Marca o horário na agenda da clínica para a pessoa desta conversa. Só use depois de ver_horarios e de a pessoa confirmar o resumo com um sim claro.',
@@ -284,8 +298,24 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
 
   if (name === 'ver_horarios') {
     const { slots } = await computeAvailableSlots(turn.tenantId, servicos, data);
-    if (!slots.length) return `Nenhum horário livre em ${data} para esse(s) procedimento(s).`;
+    if (!slots.length) return `Nenhum horário livre em ${data} para esse(s) procedimento(s). Use proximos_horarios e ofereça os próximos dias livres.`;
     return `Horários livres em ${data}: ${slots.map((s) => formatInTimeZone(new Date(s.startAt), turn.timezone, 'HH:mm')).join(', ')}`;
+  }
+
+  if (name === 'proximos_horarios') {
+    const found: string[] = [];
+    const today = formatInTimeZone(new Date(), turn.timezone, 'yyyy-MM-dd');
+    // 30 dias à frente, até achar 3 dias com vaga.
+    for (let i = 0; i < 30 && found.length < 3; i++) {
+      const day = new Date(`${today}T12:00:00Z`);
+      day.setUTCDate(day.getUTCDate() + i);
+      const iso = day.toISOString().slice(0, 10);
+      const { slots } = await computeAvailableSlots(turn.tenantId, servicos, iso).catch(() => ({ slots: [] as { startAt: string | Date }[] }));
+      if (!slots.length) continue;
+      const times = slots.map((s) => formatInTimeZone(new Date(s.startAt), turn.timezone, 'HH:mm'));
+      found.push(`${WEEKDAYS[day.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)} (${iso}): ${times.join(', ')}`);
+    }
+    return found.length ? `Próximos dias com horário livre:\n${found.join('\n')}` :'Nenhum horário livre nos próximos 30 dias para esse(s) procedimento(s). Chame a Noely.';
   }
 
   if (name === 'agendar') {
