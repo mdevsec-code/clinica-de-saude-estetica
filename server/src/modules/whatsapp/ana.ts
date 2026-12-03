@@ -16,14 +16,15 @@ import { phoneKey, replyWhatsapp, type IncomingWhatsappMessage } from './whatsap
 //    mesma marca (o agendamento aparece no painel "por Ana (bot do WhatsApp)").
 //  - Remarcar, cancelar, queixa, dúvida de saúde ou qualquer coisa fora do
 //    alcance: chama a Noely (aviso no sino do painel) e fica calada na conversa.
-//  - A Noely respondeu pelo celular: a Ana fica calada nessa conversa por 12h.
+//  - A Noely respondeu pelo celular: a Ana fica calada nessa conversa por 20 min
+//    (renovados a cada mensagem dela).
 // O "SIM" das confirmações continua com a automação de sempre
 // (whatsapp-automation.ts), que roda antes da Ana.
 
 const logger = pino({ level: 'info' }).child({ module: 'whatsapp-ana' });
 
 const MODEL = 'claude-haiku-5-5';
-const PAUSE_HOURS = 12;
+const PAUSE_MINUTES = 20;
 // Mensagens em sequência ("Oi" / "tudo bem?" / "queria saber do botox")
 // viram uma resposta só: espera a pessoa parar de digitar.
 const BURST_WAIT_MS = 10_000;
@@ -53,15 +54,14 @@ export function anaServes(phoneDigits: string) {
   return !phoneDigits.startsWith('lid:') && testPhones.includes(phoneKey(phoneDigits));
 }
 
-export async function pauseAna(tenantId: string, phoneDigits: string, hours = PAUSE_HOURS) {
+export async function pauseAna(tenantId: string, phoneDigits: string, minutes = PAUSE_MINUTES) {
   const key = contactKey(phoneDigits);
-  const until = new Date(Date.now() + hours * 60 * 60_000);
+  const until = new Date(Date.now() + minutes * 60_000);
   await prisma.whatsappContact.upsert({
     where: { tenantId_phoneKey: { tenantId, phoneKey: key } },
     create: { tenantId, phoneKey: key, anaPausedUntil: until },
     update: { anaPausedUntil: until },
   });
-  history.delete(`${tenantId}:${key}`);
 }
 
 export async function isAnaPaused(tenantId: string, phoneDigits: string) {
