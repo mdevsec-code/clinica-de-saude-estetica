@@ -63,6 +63,18 @@ function rememberSent(tenantId: string, sent: proto.IWebMessageInfo | undefined)
   if (sentMessages.size > SENT_CACHE_LIMIT) sentMessages.delete(sentMessages.keys().next().value!);
 }
 const logger = pino({ level: 'warn' }).child({ module: 'whatsapp' });
+// O logger acima também vai para o Baileys (por isso só warn); entrega usa este.
+const deliveryLog = pino({ level: 'info' }).child({ module: 'whatsapp-entrega' });
+// Mensagens automáticas (confirmação, lembretes) ainda sem "entregue": se
+// passar de 15 min, fica registrado no log com o final do número.
+const awaitingDelivery = new Map<string, { to: string; at: number }>();
+setInterval(() => {
+  for (const [id, m] of awaitingDelivery) {
+    if (Date.now() - m.at < 15 * 60_000) continue;
+    deliveryLog.warn({ id, to: m.to }, 'WhatsApp: mensagem automática NÃO entregue após 15 min');
+    awaitingDelivery.delete(id);
+  }
+}, 60_000).unref();
 
 // Contagem de pedidos de reenvio por mensagem, compartilhada entre
 // reconexões: sem isto cada socket novo recomeçava do zero e a mesma mensagem
@@ -243,6 +255,19 @@ async function openSocket(tenantId: string): Promise<void> {
   // segundos ficava sem resposta. O limite de idade abaixo continua valendo
   // para os dois. Mensagens enviadas pela clínica (fromMe) nunca disparam
   // resposta: só marcam a conversa como ativa (ver outgoingHandler).
+  // Status de entrega das mensagens que a clínica enviou (1 = no servidor,
+  // 3 = entregue, 4 = lida, 0 = erro): sem isso, "enviada" no banco não diz
+  // se chegou no celular da paciente.
+  socket.ev.on('messages.update', (updates) => {
+    for (const { key, update } of updates) {
+      if (!key.fromMe || update.status == null) continue;
+      const to = `…${(key.remoteJid ?? '').split('@')[0].slice(-4)}@${(key.remoteJid ?? '').split('@')[1] ?? ''}`;
+      if (update.status >= 3) awaitingDelivery.delete(key.id ?? '');
+      if (update.status === 0) deliveryLog.warn({ tenantId, id: key.id, to }, 'WhatsApp: mensagem enviada com ERRO de entrega');
+      else deliveryLog.info({ tenantId, id: key.id, to, status: update.status }, 'WhatsApp: status de entrega');
+    }
+  });
+
   socket.ev.on('messages.upsert', ({ messages, type }) => {
     if ((type !== 'notify' && type !== 'append') || !incomingHandler) return;
     let tooOld = 0;
@@ -428,7 +453,10 @@ export async function sendWhatsappText(tenantId: string, phone: string, text: st
     if (!results) throw new Error('Não foi possível consultar o WhatsApp agora.');
     const [result] = results;
     if (!result?.exists) throw new Error('Este número não tem WhatsApp.');
-    rememberSent(tenantId, await socket.sendMessage(result.jid, { text }));
+    const sent = await socket.sendMessage(result.jid, { text });
+    rememberSent(tenantId, sent);
+    if (sent?.key.id) awaitingDelivery.set(sent.key.id, { to: `…${result.jid.split('@')[0].slice(-4)}`, at: Date.now() });
+    deliveryLog.info({ tenantId, id: sent?.key.id, to: `…${result.jid.split("@")[0].slice(-4)}@${result.jid.split("@")[1]}` }, "WhatsApp: mensagem automática enviada");
   });
 }
 
