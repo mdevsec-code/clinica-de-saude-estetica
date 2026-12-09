@@ -36,6 +36,8 @@ const envSchema = z.object({
   ANTHROPIC_API_KEY: z.string().optional(),
   ANA_ENABLED: z.enum(['0', '1']).default('0'),
   ANA_TEST_PHONES: z.string().optional(),
+  // Números (separados por vírgula) que nunca recebem resposta automática.
+  ANA_BLOCKED_PHONES: z.string().optional(),
   // Web Push (notificação no celular quando a Ana chama a Noely). Gerar com
   // npx web-push generate-vapid-keys.
   VAPID_PUBLIC_KEY: z.string().optional(),

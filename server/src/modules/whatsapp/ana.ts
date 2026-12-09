@@ -47,6 +47,17 @@ function contactKey(phoneOrLid: string) {
   return phoneOrLid.startsWith('lid:') ? phoneOrLid : phoneKey(phoneOrLid);
 }
 
+// Família da Noely: nem a Ana nem a Saudação respondem esses números.
+// Lista em ANA_BLOCKED_PHONES no .env do servidor (fora do git).
+const FAMILY_PHONES = (env.ANA_BLOCKED_PHONES ?? '')
+  .split(',')
+  .map((p) => p.replace(/\D/g, ''))
+  .filter((p) => p.length >= 10)
+  .map(phoneKey);
+export function isFamilyNumber(phoneDigits: string) {
+  return !phoneDigits.startsWith('lid:') && FAMILY_PHONES.includes(phoneKey(phoneDigits));
+}
+
 // A Ana atende este contato? (Ligada + chave + lista de teste, se houver.)
 export function anaServes(phoneDigits: string) {
   if (!client || env.ANA_ENABLED !== '1') return false;

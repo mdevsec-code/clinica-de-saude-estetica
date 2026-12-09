@@ -5,7 +5,7 @@ import pino from 'pino';
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
 import { listMessageTemplates } from '../messages/messages.service';
-import { anaServes, isAnaPaused, noteAutoReply, pauseAna, queueForAna } from './ana';
+import { anaServes, isAnaPaused, isFamilyNumber, noteAutoReply, pauseAna, queueForAna } from './ana';
 import { describeAppointment, notify } from '../notifications/notifications.service';
 import {
   isWhatsappConnected,
@@ -341,6 +341,10 @@ async function handleIncoming(message: IncomingWhatsappMessage) {
 
     // Ana (atendente virtual): responde no lugar da Saudação — a não ser que
     // a Noely tenha assumido esta conversa pelo celular (ver ana.ts).
+    if (isFamilyNumber(phoneDigits)) {
+      logger.info({ phone: maskPhone(phoneDigits) }, 'Número da família: sem resposta automática');
+      return;
+    }
     if (anaServes(phoneDigits)) {
       if (await isAnaPaused(tenantId, phoneDigits)) {
         logger.info({ phone: maskPhone(phoneDigits) }, 'Ana calada: a Noely assumiu esta conversa');
