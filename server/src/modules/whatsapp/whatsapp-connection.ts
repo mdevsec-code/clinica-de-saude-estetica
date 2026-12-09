@@ -462,6 +462,12 @@ export async function sendWhatsappText(tenantId: string, phone: string, text: st
 
 // Resposta dentro de uma conversa que a pessoa abriu (Saudação, resposta ao
 // "SIM") — vai para o mesmo endereço de onde a mensagem veio.
+// "digitando…" na conversa enquanto a Ana pensa; falhar aqui não importa.
+export function showTyping(tenantId: string, jid: string) {
+  const socket = getConnection(tenantId).socket;
+  socket?.sendPresenceUpdate('composing', jid).catch(() => undefined);
+}
+
 export async function replyWhatsapp(tenantId: string, jid: string, text: string): Promise<void> {
   return enqueue(tenantId, async () => {
     rememberSent(tenantId, await connectedSocket(tenantId).sendMessage(jid, { text }));

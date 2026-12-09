@@ -8,7 +8,7 @@ import { computeAvailableSlots } from '../availability/availability.service';
 import { listCategoriesWithServices } from '../catalog/catalog.service';
 import { findCustomerByPhone } from '../customers/customers.service';
 import { describeAppointment, notify } from '../notifications/notifications.service';
-import { phoneKey, replyWhatsapp, type IncomingWhatsappMessage } from './whatsapp-connection';
+import { phoneKey, replyWhatsapp, showTyping, type IncomingWhatsappMessage } from './whatsapp-connection';
 
 // Ana: a atendente virtual do WhatsApp da clínica (Claude Haiku).
 //  - Responde dúvidas sobre os procedimentos em linguagem simples.
@@ -27,7 +27,7 @@ const MODEL = 'claude-haiku-5-5';
 const PAUSE_MINUTES = 10;
 // Mensagens em sequência ("Oi" / "tudo bem?" / "queria saber do botox")
 // viram uma resposta só: espera a pessoa parar de digitar.
-const BURST_WAIT_MS = 10_000;
+const BURST_WAIT_MS = 6_000;
 // shortcut: histórico só em memória (some se o servidor reiniciar) — basta
 // para uma conversa de atendimento; guardar no banco se a Noely quiser ver
 // as conversas da Ana no painel.
@@ -382,6 +382,8 @@ async function answer(key: string, message: IncomingWhatsappMessage, text: strin
   const { tenantId, phoneDigits, replyJid } = message;
   // A Noely pode ter assumido enquanto a pessoa digitava.
   if (await isAnaPaused(tenantId, phoneDigits)) return;
+  const startedAt = Date.now();
+  showTyping(tenantId, replyJid);
 
   const ctx = await clinicContext(tenantId);
   const timezone = ctx.tenant.timezone;
@@ -464,5 +466,5 @@ async function answer(key: string, message: IncomingWhatsappMessage, text: strin
     const kept: Anthropic.MessageParam[] = [...past, { role: 'user', content: text }, { role: 'assistant', content: reply }];
     history.set(key, { messages: kept.slice(-HISTORY_MAX_MESSAGES), at: Date.now() });
   }
-  logger.info({ phone: `…${phoneDigits.slice(-4)}`, handedOff: turn.handedOff }, 'Ana respondeu');
+  logger.info({ phone: `…${phoneDigits.slice(-4)}`, handedOff: turn.handedOff, ms: Date.now() - startedAt }, 'Ana respondeu');
 }
