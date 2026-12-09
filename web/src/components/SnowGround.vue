@@ -76,24 +76,41 @@ const sparkles = [
 <template>
   <div class="ground" :class="{ 'ground--compact': compact }" aria-hidden="true">
     <svg class="ground__svg" viewBox="0 0 1440 100" preserveAspectRatio="none">
-      <!-- fundo: sombra da neve -->
+      <defs>
+        <!-- Neve de verdade tem sombra fria (azul-lilás) e topo quase branco. -->
+        <linearGradient id="snow-back" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#eef1f7" />
+          <stop offset="1" stop-color="#d9dfeb" />
+        </linearGradient>
+        <linearGradient id="snow-mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fbfcfe" />
+          <stop offset="0.55" stop-color="#eef1f7" />
+          <stop offset="1" stop-color="#e3e8f1" />
+        </linearGradient>
+        <linearGradient id="snow-front" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset="0.35" stop-color="#fbfcff" />
+          <stop offset="1" stop-color="#eef2f8" />
+        </linearGradient>
+      </defs>
+      <!-- fundo: montes distantes, em sombra -->
       <path
         class="ground__back"
-        d="M0 46 C 80 30 150 34 230 44 C 320 55 380 26 470 24 C 570 22 620 50 720 48 C 820 46 870 22 980 22 C 1090 22 1140 50 1240 46 C 1330 42 1390 28 1440 32 L1440 100 L0 100 Z"
+        d="M0 44 C 46 36 84 30 132 34 C 182 38 206 48 258 47 C 316 46 348 28 410 26 C 470 24 500 40 556 44 C 610 48 650 38 704 33 C 760 28 800 30 852 40 C 900 49 940 46 990 34 C 1040 22 1090 22 1140 32 C 1190 42 1222 48 1272 44 C 1330 39 1380 28 1440 31 L1440 100 L0 100 Z"
       />
       <!-- meio -->
       <path
         class="ground__mid"
-        d="M0 62 C 110 48 190 58 290 54 C 400 50 450 68 560 63 C 670 58 730 42 840 46 C 960 50 1010 68 1120 62 C 1240 56 1330 50 1440 54 L1440 100 L0 100 Z"
+        d="M0 60 C 52 52 96 50 150 55 C 206 60 236 66 292 62 C 350 58 384 48 444 49 C 506 50 538 63 598 64 C 656 65 690 54 748 50 C 806 46 846 56 902 61 C 958 66 1000 62 1052 55 C 1106 48 1150 49 1206 56 C 1262 63 1300 62 1352 55 C 1392 50 1418 50 1440 51 L1440 100 L0 100 Z"
       />
-      <!-- frente: neve fresca, com a borda de cima iluminada -->
+      <!-- frente: neve fresca, ondulada, com a borda de cima iluminada -->
       <path
         class="ground__front"
-        d="M0 76 C 130 66 220 80 350 74 C 470 68 560 84 690 78 C 820 72 910 64 1040 70 C 1160 76 1280 68 1440 72 L1440 100 L0 100 Z"
+        d="M0 74 C 40 70 70 66 110 69 C 150 72 170 80 215 78 C 260 76 290 66 340 67 C 395 68 420 79 470 80 C 520 81 560 70 615 70 C 670 70 700 78 750 77 C 805 76 840 64 900 65 C 960 66 985 77 1040 78 C 1095 79 1130 69 1185 68 C 1240 67 1270 76 1320 75 C 1370 74 1400 68 1440 70 L1440 100 L0 100 Z"
       />
       <path
         class="ground__rim"
-        d="M0 76 C 130 66 220 80 350 74 C 470 68 560 84 690 78 C 820 72 910 64 1040 70 C 1160 76 1280 68 1440 72"
+        d="M0 74 C 40 70 70 66 110 69 C 150 72 170 80 215 78 C 260 76 290 66 340 67 C 395 68 420 79 470 80 C 520 81 560 70 615 70 C 670 70 700 78 750 77 C 805 76 840 64 900 65 C 960 66 985 77 1040 78 C 1095 79 1130 69 1185 68 C 1240 67 1270 76 1320 75 C 1370 74 1400 68 1440 70"
       />
     </svg>
     <span
@@ -109,13 +126,24 @@ const sparkles = [
       :key="side"
       class="ground__pile"
       :class="`ground__pile--${side}`"
-      viewBox="0 0 220 160"
+      viewBox="0 0 240 180"
       preserveAspectRatio="none"
     >
-      <path class="ground__back" d="M0 18 C 40 14 70 34 98 62 C 130 94 170 112 220 124 L220 160 L0 160 Z" />
-      <path class="ground__mid" d="M0 44 C 34 40 62 58 90 82 C 120 108 160 124 220 134 L220 160 L0 160 Z" />
-      <path class="ground__front" d="M0 70 C 30 68 56 82 84 100 C 116 120 156 134 220 142 L220 160 L0 160 Z" />
-      <path class="ground__rim" d="M0 70 C 30 68 56 82 84 100 C 116 120 156 134 220 142" />
+      <!-- Monte acumulado no canto: sobe pela borda, com tufos arredondados
+           no topo (neve fofa) e sombra fria embaixo de cada camada. -->
+      <path
+        class="ground__back"
+        d="M0 8 C 10 2 22 2 30 8 C 38 2 52 4 56 14 C 64 12 72 18 72 28 C 86 40 96 58 116 70 C 140 84 168 94 196 108 C 214 117 228 126 240 132 L240 180 L0 180 Z"
+      />
+      <path
+        class="ground__mid"
+        d="M0 34 C 12 28 26 30 32 38 C 42 32 56 36 58 48 C 70 54 80 70 96 82 C 120 98 152 110 186 124 C 206 132 224 140 240 146 L240 180 L0 180 Z"
+      />
+      <path
+        class="ground__front"
+        d="M0 60 C 14 54 30 56 36 66 C 46 62 58 66 60 76 C 74 86 88 100 110 110 C 138 122 174 134 240 160 L240 180 L0 180 Z"
+      />
+      <path class="ground__rim" d="M0 60 C 14 54 30 56 36 66 C 46 62 58 66 60 76 C 74 86 88 100 110 110 C 138 122 174 134 240 160" />
     </svg>
   </div>
 
@@ -151,7 +179,7 @@ const sparkles = [
   z-index: 29;
   pointer-events: none;
   /* Sombra rosada suave acima dos montes: destaca a neve do creme. */
-  filter: drop-shadow(0 -3px 8px rgba(111, 61, 67, 0.16));
+  filter: drop-shadow(0 -4px 10px rgba(70, 80, 112, 0.18));
 }
 
 .ground__svg {
@@ -161,15 +189,17 @@ const sparkles = [
 }
 
 .ground__back {
-  fill: #eadcd8;
+  fill: url(#snow-back);
 }
 
 .ground__mid {
-  fill: #f7efec;
+  fill: url(#snow-mid);
+  filter: drop-shadow(0 -1px 2px rgba(120, 132, 168, 0.18));
 }
 
 .ground__front {
-  fill: #fffdfc;
+  fill: url(#snow-front);
+  filter: drop-shadow(0 -1px 3px rgba(120, 132, 168, 0.22));
 }
 
 .ground__rim {
@@ -184,8 +214,9 @@ const sparkles = [
 .ground__pile {
   position: absolute;
   bottom: 0;
-  width: clamp(96px, 13vw, 240px);
-  height: clamp(64px, 7vw + 30px, 150px);
+  width: clamp(110px, 15vw, 280px);
+  height: clamp(70px, 7.5vw + 34px, 170px);
+  filter: drop-shadow(0 -3px 8px rgba(70, 80, 112, 0.2));
 }
 
 .ground__pile--left {

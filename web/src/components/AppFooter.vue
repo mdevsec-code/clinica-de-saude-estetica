@@ -290,7 +290,14 @@ a.footer__link:hover {
   transform: translateY(-2px);
 }
 
-@media (min-width: 780px) {
+/* iPad em pé: 2 colunas (4 apertavam o e-mail e o endereço); 4 só com espaço. */
+@media (min-width: 600px) {
+  .footer__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
   .footer__grid {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.1fr);
   }

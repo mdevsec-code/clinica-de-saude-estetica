@@ -183,7 +183,23 @@ onUnmounted(() => revertSplit());
   border-radius: var(--radius-md);
 }
 
-@media (min-width: 900px) {
+/* Celular: faixa do título mais baixa — o conteúdo da página (serviços,
+   agendamento) aparece já na primeira tela. */
+@media (max-width: 600px) {
+  .page-hero {
+    padding-block: var(--space-6) var(--space-5);
+  }
+
+  .page-hero--night {
+    padding-bottom: calc(var(--space-5) + 44px);
+  }
+
+  .page-hero__description {
+    font-size: 1.15rem;
+  }
+}
+
+@media (min-width: 768px) {
   .page-hero__inner--image {
     display: grid;
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);

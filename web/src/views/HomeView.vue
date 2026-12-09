@@ -528,15 +528,18 @@ section {
    e, na noite, por um fio dourado à esquerda de cada um. */
 .hero__facts {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, auto));
+  grid-template-columns: repeat(3, auto);
   justify-content: start;
-  gap: var(--space-4) var(--space-7);
+  /* Palavras inteiras ("especialidades", "Camaçari"): a coluna se ajusta. */
+  overflow-wrap: normal;
+  gap: var(--space-4) clamp(var(--space-4), 2.5vw, var(--space-7));
   margin: var(--space-7) 0 0;
 }
 
 .hero__facts dt {
   font-family: var(--font-serif);
-  font-size: 2.2rem;
+  /* Encolhe com a coluna do hero (iPad em pé): palavra inteira, nunca quebrada. */
+  font-size: clamp(1.5rem, 2.4vw + 0.4rem, 2.2rem);
   font-weight: 350;
   line-height: 1;
   color: var(--color-rose-900);
@@ -1121,7 +1124,7 @@ section {
   font-size: clamp(1.8rem, 2.2vw + 1rem, 2.8rem);
 }
 
-@media (max-width: 899px) {
+@media (max-width: 767px) {
   .specialty-card:last-child:nth-child(even):not(.specialty-card--featured) {
     grid-column: 1 / -1;
     aspect-ratio: 16 / 9;
@@ -1420,8 +1423,8 @@ section {
   }
 }
 
-/* ========== Desktop ========== */
-@media (min-width: 900px) {
+/* ========== Tablet (iPad em pé) e desktop ========== */
+@media (min-width: 768px) {
   .hero__grid {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
     gap: var(--space-9);
