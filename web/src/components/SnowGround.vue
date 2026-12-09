@@ -4,17 +4,9 @@
 // cima iluminada, sombra suave para destacar do creme, e brilhos de cristal.
 // Abaixo da barra de agendamento (z 30) e do botão do WhatsApp (z 50); os
 // flocos (canvas, z 30) caem na frente dele. `compact`: versão baixa do painel.
-import { onMounted, onUnmounted } from 'vue';
-
-const props = defineProps<{ compact?: boolean }>();
-
-// O conteúdo ganha um respiro no fim do tamanho do chão (global.css), para o
-// último bloco da página não ficar escondido atrás dele.
-onMounted(() => {
-  document.documentElement.classList.add('has-snow-ground');
-  document.documentElement.classList.toggle('has-snow-ground--compact', !!props.compact);
-});
-onUnmounted(() => document.documentElement.classList.remove('has-snow-ground', 'has-snow-ground--compact'));
+// `part`: 'ground' = chão com montes, no fim do rodapé (fixo na tela ele
+// cobria botões e cartões); 'frost' = flocos fixos nos cantos de cima.
+defineProps<{ compact?: boolean; part: 'ground' | 'frost' }>();
 
 // Flocos de neve dos cantos de cima: cristal de 6 braços (a geada em galhos
 // parecia teia de aranha). Cada braço tem o eixo, três pares de ramos a 60°
@@ -74,7 +66,7 @@ const sparkles = [
 </script>
 
 <template>
-  <div class="ground" :class="{ 'ground--compact': compact }" aria-hidden="true">
+  <div v-if="part === 'ground'" class="ground" :class="{ 'ground--compact': compact }" aria-hidden="true">
     <svg class="ground__svg" viewBox="0 0 1440 100" preserveAspectRatio="none">
       <defs>
         <!-- Neve de verdade tem sombra fria (azul-lilás) e topo quase branco. -->
@@ -149,6 +141,7 @@ const sparkles = [
 
   <!-- Flocos de neve nos cantos de cima (no painel só no direito: o
        esquerdo é o menu). -->
+  <template v-if="part === 'frost'">
   <div
     v-for="side in compact ? ['right'] : ['left', 'right']"
     :key="`frost-${side}`"
@@ -167,16 +160,13 @@ const sparkles = [
       <path :d="snowflake" class="frost__lines" />
     </svg>
   </div>
+  </template>
 </template>
 
 <style scoped>
 .ground {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--snow-ground-h, 64px);
-  z-index: 29;
+  position: absolute;
+  inset: 0;
   pointer-events: none;
   /* Sombra rosada suave acima dos montes: destaca a neve do creme. */
   filter: drop-shadow(0 -4px 10px rgba(70, 80, 112, 0.18));
@@ -214,8 +204,8 @@ const sparkles = [
 .ground__pile {
   position: absolute;
   bottom: 0;
-  width: clamp(110px, 15vw, 280px);
-  height: clamp(70px, 7.5vw + 34px, 170px);
+  width: clamp(90px, 12vw, 220px);
+  height: clamp(60px, 6vw + 30px, 130px);
   filter: drop-shadow(0 -3px 8px rgba(70, 80, 112, 0.2));
 }
 

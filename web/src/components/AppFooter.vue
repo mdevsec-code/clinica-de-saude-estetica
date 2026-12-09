@@ -6,7 +6,7 @@ import { instagramLink, whatsappLink } from '@/services/settings.service';
 import { scrollToTopAnimated } from '@/composables/useSmoothScroll';
 import { useSiteContentStore } from '@/stores/siteContent';
 import { christmasEnabled } from '@/utils/season';
-import SnowDrift from '@/components/SnowDrift.vue';
+import SnowGround from '@/components/SnowGround.vue';
 import ChristmasLights from '@/components/ChristmasLights.vue';
 
 // Natal: luzinhas, "Boas festas" e o chão de neve onde a página termina.
@@ -100,7 +100,7 @@ const igHref = computed(() => (settings.data?.instagram ? instagramLink(settings
       </button>
     </div>
     <div v-if="natal" class="footer__ground" aria-hidden="true">
-      <SnowDrift ground="#fbf6f4" />
+      <SnowGround part="ground" />
     </div>
   </footer>
 </template>

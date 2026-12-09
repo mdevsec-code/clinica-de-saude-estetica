@@ -164,7 +164,7 @@ async function onEnter(el: Element, done: () => void) {
 
   <Teleport to="#overlay-slot">
     <SnowFall v-if="ready && christmas && route.meta.bare !== true" :key="String(isAdminRoute)" :subtle="isAdminRoute" />
-    <SnowGround v-if="ready && christmas && route.meta.bare !== true" :key="`g${isAdminRoute}`" :compact="isAdminRoute" />
+    <SnowGround v-if="ready && christmas && route.meta.bare !== true" :key="`g${isAdminRoute}`" part="frost" :compact="isAdminRoute" />
     <ScrollProgress v-if="ready && !isAdminRoute" />
     <WhatsAppButton v-if="ready && !isAdminRoute" variant="floating" />
     <AppIntroLoader v-if="ready && !isAdminRoute && !isSitePreview" />
