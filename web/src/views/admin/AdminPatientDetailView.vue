@@ -14,12 +14,13 @@ import {
   notifyBirthday,
   patientPhotoUrl,
   removePatientPhoto,
+  updateFicha as updateFichaApi,
   updatePatient,
   type FichaFilePayload,
 } from '@/services/admin-patients.service';
 import { notifyReturnReminder, setReminderStatus } from '@/services/admin-reminders.service';
 import { useAuthStore } from '@/stores/auth';
-import { FICHA_BLANK_PDF, FICHA_PRESETS, fichaPresetNames } from '@/data/ficha-templates';
+import { FICHA_BLANK_PDF, FICHA_PRESETS, fichaPresetNames, groupFieldsBySection } from '@/data/ficha-templates';
 import type { FichaField, PatientDetail, PatientFicha, PatientPhotoCategory } from '@/types';
 import LoadingState from '@/components/LoadingState.vue';
 import EmptyState from '@/components/EmptyState.vue';
@@ -324,9 +325,14 @@ const fichaForm = reactive<{ type: string; customType: string; fields: FichaFiel
 });
 const savingFicha = ref(false);
 const fichaFormError = ref<string | null>(null);
+// Ficha digital sendo editada (null = criando uma nova).
+const editingFichaId = ref<string | null>(null);
+const fichaFormEl = ref<HTMLFormElement | null>(null);
 
 function startNewFicha(presetName: string | null) {
   showFichaForm.value = true;
+  showFichaUpload.value = false;
+  editingFichaId.value = null;
   fichaFormError.value = null;
   if (presetName) {
     fichaForm.type = presetName;
@@ -340,8 +346,27 @@ function startNewFicha(presetName: string | null) {
   fichaForm.notes = '';
 }
 
+function startEditFicha(f: PatientFicha) {
+  showFichaForm.value = true;
+  showFichaUpload.value = false;
+  editingFichaId.value = f.id;
+  fichaFormError.value = null;
+  fichaForm.type = f.type;
+  fichaForm.customType = '';
+  fichaForm.fields = f.fields.map((field) => ({ ...field }));
+  fichaForm.notes = f.notes ?? '';
+  nextTick(() => fichaFormEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
+function cancelFichaForm() {
+  showFichaForm.value = false;
+  editingFichaId.value = null;
+}
+
 function addFichaField() {
-  fichaForm.fields.push({ label: '', value: '' });
+  // Campo novo entra na última seção da ficha, como no papel.
+  const section = fichaForm.fields[fichaForm.fields.length - 1]?.section;
+  fichaForm.fields.push(section ? { label: '', value: '', section } : { label: '', value: '' });
 }
 
 function removeFichaField(index: number) {
@@ -359,9 +384,16 @@ async function saveFicha() {
   savingFicha.value = true;
   fichaFormError.value = null;
   try {
-    const { ficha } = await createFichaApi(patient.value.id, { type, fields, notes: fichaForm.notes.trim() || null });
-    fichas.value.unshift(ficha);
+    const payload = { type, fields, notes: fichaForm.notes.trim() || null };
+    if (editingFichaId.value) {
+      const { ficha } = await updateFichaApi(patient.value.id, editingFichaId.value, payload);
+      fichas.value = fichas.value.map((f) => (f.id === ficha.id ? ficha : f));
+    } else {
+      const { ficha } = await createFichaApi(patient.value.id, payload);
+      fichas.value.unshift(ficha);
+    }
     showFichaForm.value = false;
+    editingFichaId.value = null;
   } catch (err) {
     fichaFormError.value = err instanceof ApiError ? err.message : 'Não foi possível salvar a ficha.';
   } finally {
@@ -699,7 +731,8 @@ async function saveFichaUpload() {
             </div>
           </form>
 
-          <form v-if="showFichaForm" class="admin-card patient-detail__ficha-form" @submit.prevent="saveFicha">
+          <form v-if="showFichaForm" ref="fichaFormEl" class="admin-card patient-detail__ficha-form" @submit.prevent="saveFicha">
+            <p v-if="editingFichaId" class="patient-detail__ficha-form-mode">✏️ Editando ficha salva — as alterações ficam registradas na hora.</p>
             <label v-if="!fichaForm.type" class="admin-field">
               Tipo de ficha
               <input v-model="fichaForm.customType" type="text" required placeholder="Ex.: Ficha de Peeling Químico" />
@@ -707,11 +740,16 @@ async function saveFichaUpload() {
             <p v-else class="patient-detail__ficha-form-type">Tipo: <strong>{{ fichaForm.type }}</strong></p>
 
             <div class="patient-detail__ficha-fields">
-              <div v-for="(field, i) in fichaForm.fields" :key="i" class="patient-detail__ficha-field-row">
-                <input v-model="field.label" type="text" placeholder="Nome do campo" class="patient-detail__ficha-field-label" />
-                <textarea v-model="field.value" rows="1" placeholder="Resposta / valor" />
-                <button type="button" class="patient-detail__ficha-field-remove" title="Remover campo" @click="removeFichaField(i)">✕</button>
-              </div>
+              <template v-for="(field, i) in fichaForm.fields" :key="i">
+                <h4 v-if="field.section && field.section !== fichaForm.fields[i - 1]?.section" class="patient-detail__ficha-section">
+                  {{ field.section }}
+                </h4>
+                <div class="patient-detail__ficha-field-row">
+                  <input v-model="field.label" type="text" placeholder="Nome do campo" class="patient-detail__ficha-field-label" />
+                  <textarea v-model="field.value" rows="2" placeholder="Resposta / valor" />
+                  <button type="button" class="patient-detail__ficha-field-remove" title="Remover campo" @click="removeFichaField(i)">✕</button>
+                </div>
+              </template>
               <button type="button" class="admin-link-btn" @click="addFichaField">+ Adicionar campo</button>
             </div>
 
@@ -722,8 +760,10 @@ async function saveFichaUpload() {
 
             <p v-if="fichaFormError" class="admin-error">{{ fichaFormError }}</p>
             <div class="patient-detail__edit-actions">
-              <button type="button" class="button button--ghost" @click="showFichaForm = false">Cancelar</button>
-              <button type="submit" class="button button--primary" :disabled="savingFicha">{{ savingFicha ? 'Salvando…' : 'Salvar ficha' }}</button>
+              <button type="button" class="button button--ghost" @click="cancelFichaForm">Cancelar</button>
+              <button type="submit" class="button button--primary" :disabled="savingFicha">
+                {{ savingFicha ? 'Salvando…' : editingFichaId ? 'Salvar alterações' : 'Salvar ficha' }}
+              </button>
             </div>
           </form>
 
@@ -745,23 +785,38 @@ async function saveFichaUpload() {
                 >
                   📎 Ver arquivo
                 </a>
-                <button
-                  v-else
-                  type="button"
-                  class="admin-link-btn patient-detail__ficha-print"
-                  data-tooltip="Imprimir esta ficha"
-                  @click="printModal = { type: f.type, ficha: f }"
-                >
-                  🖨️ Imprimir
-                </button>
+                <template v-else>
+                  <button
+                    type="button"
+                    class="admin-link-btn patient-detail__ficha-print"
+                    data-tooltip="Editar os campos desta ficha"
+                    @click="startEditFicha(f)"
+                  >
+                    ✏️ Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="admin-link-btn patient-detail__ficha-print"
+                    data-tooltip="Imprimir só para colher a assinatura"
+                    @click="printModal = { type: f.type, ficha: f }"
+                  >
+                    🖨️ Imprimir p/ assinatura
+                  </button>
+                </template>
                 <button type="button" class="patient-detail__photo-delete patient-detail__ficha-delete" data-tooltip="Remover" @click="removeFicha(f.id)">✕</button>
               </div>
-              <dl v-if="f.fields.length" class="patient-detail__ficha-data">
-                <template v-for="field in f.fields" :key="field.label">
-                  <dt>{{ field.label }}</dt>
-                  <dd>{{ field.value || '—' }}</dd>
+              <details v-if="f.fields.length" class="patient-detail__ficha-details">
+                <summary>Ver respostas ({{ f.fields.filter((x) => x.value.trim()).length }}/{{ f.fields.length }} preenchidas)</summary>
+                <template v-for="(group, gi) in groupFieldsBySection(f.fields)" :key="gi">
+                  <h4 v-if="group.section" class="patient-detail__ficha-section">{{ group.section }}</h4>
+                  <dl class="patient-detail__ficha-data">
+                    <template v-for="(field, fi) in group.items" :key="fi">
+                      <dt>{{ field.label }}</dt>
+                      <dd>{{ field.value || '—' }}</dd>
+                    </template>
+                  </dl>
                 </template>
-              </dl>
+              </details>
               <p v-if="f.notes" class="patient-detail__ficha-notes">{{ f.notes }}</p>
             </li>
           </ul>
@@ -1382,6 +1437,7 @@ async function saveFichaUpload() {
 
 .patient-detail__ficha-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   margin-bottom: var(--space-3);
@@ -1412,6 +1468,53 @@ async function saveFichaUpload() {
   grid-template-columns: minmax(120px, 38%) 1fr;
   gap: 6px var(--space-3);
   margin: 0;
+}
+
+.patient-detail__ficha-section {
+  margin: var(--space-3) 0 var(--space-1);
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: max(0.85rem, 13px);
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+}
+
+.patient-detail__ficha-form-mode {
+  margin: 0;
+  font-size: max(0.85rem, 13px);
+  color: var(--color-ink-muted);
+}
+
+.patient-detail__ficha-details summary {
+  cursor: pointer;
+  font-size: max(0.85rem, 13px);
+  color: var(--color-ink-muted);
+  margin-bottom: var(--space-2);
+}
+
+/* Celular: pergunta em cima, resposta embaixo; 16px evita o zoom do Safari no iPhone. */
+@media (max-width: 600px) {
+  .patient-detail__ficha-field-row {
+    flex-wrap: wrap;
+  }
+  .patient-detail__ficha-field-label {
+    flex: 1 1 calc(100% - 32px);
+  }
+  .patient-detail__ficha-field-row textarea {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .patient-detail__ficha-field-row input,
+  .patient-detail__ficha-field-row textarea,
+  .patient-detail__ficha-form textarea {
+    font-size: 16px;
+  }
+  .patient-detail__ficha-data {
+    grid-template-columns: 1fr;
+  }
+  .patient-detail__ficha-data dd {
+    margin-bottom: var(--space-2);
+  }
 }
 
 .patient-detail__ficha-data dt {
