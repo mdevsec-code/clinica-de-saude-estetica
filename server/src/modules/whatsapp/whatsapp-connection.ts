@@ -311,7 +311,22 @@ async function openSocket(tenantId: string): Promise<void> {
         continue;
       }
 
-      const text = message.message?.conversation ?? message.message?.extendedTextMessage?.text ?? '';
+      // Só texto ou mídia de verdade vira mensagem da paciente. Avisos do
+      // protocolo sem conteúdo (reação, edição, apagar, chave de
+      // criptografia, mensagem temporária…) chegavam com texto vazio e a Ana
+      // respondia "só leio texto" logo depois da confirmação automática.
+      const content = baileys.normalizeMessageContent(message.message);
+      const text = (
+        content?.conversation ??
+        content?.extendedTextMessage?.text ??
+        content?.imageMessage?.caption ??
+        content?.videoMessage?.caption ??
+        ''
+      ).trim();
+      const hasMedia = Boolean(
+        content?.audioMessage || content?.imageMessage || content?.videoMessage || content?.stickerMessage || content?.documentMessage || content?.ptvMessage,
+      );
+      if (!text && !hasMedia) continue;
       incomingHandler({
         tenantId,
         phoneDigits,

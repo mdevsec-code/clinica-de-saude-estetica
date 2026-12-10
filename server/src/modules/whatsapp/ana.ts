@@ -3,7 +3,7 @@ import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import pino from 'pino';
 import { env } from '../../config/env';
 import { prisma } from '../../lib/prisma';
-import { createAppointment } from '../appointments/appointments.service';
+import { createAppointment, updateAppointmentStatus } from '../appointments/appointments.service';
 import { computeAvailableSlots } from '../availability/availability.service';
 import { listCategoriesWithServices } from '../catalog/catalog.service';
 import { findCustomerByPhone } from '../customers/customers.service';
@@ -204,10 +204,16 @@ function systemPrompt(ctx: Awaited<ReturnType<typeof clinicContext>>) {
    b) Se a pessoa responder um número (ou o nome), mande os procedimentos daquela categoria numerados, um por linha: "1- Nome — R$ valor (duração)". Para "valor mediante avaliação", escreva "valor na avaliação". No fim: "Digite o número para saber mais ou agendar." e uma última opção "0- Voltar às categorias".
    c) Se ela escolher um procedimento, explique em uma ou duas frases simples e mande o link do site para agendar (com a oferta de marcar por ela se tiver dificuldade, como no item 2).
    O número sempre se refere ao último menu que você mandou. Se o número não existir no menu, peça com gentileza para escolher uma das opções. A pessoa também pode escrever normalmente em vez do número.
+6. Desmarcar: se a pessoa disser que não vai poder ir, ou pedir para cancelar ou desmarcar, você mesma desmarca:
+   a) use meus_agendamentos; se houver mais de um, pergunte qual (procedimentos do mesmo dia e horário seguido são uma visita só: desmarque todos juntos);
+   b) repita o procedimento, dia da semana, data e horário e peça para ela responder *DESMARCAR* para confirmar (não peça "sim": o "sim" confirma presença);
+   c) só use a ferramenta desmarcar depois que ela responder desmarcar ou cancelar de forma clara;
+   d) depois, diga em uma frase que foi desmarcado e que, quando quiser, pode marcar outro dia pelo site: ${link}
+   Se não houver agendamento para este número, chame a Noely.
 
 # Quando chamar a Noely (ferramenta chamar_noely)
 Chame a Noely, e avise a pessoa que a Dra. Noely vai responder pessoalmente assim que possível, quando:
-- a pessoa quiser remarcar ou cancelar um horário;
+- a pessoa quiser remarcar um horário (para outro dia ou horário);
 - tiver dúvida de saúde, sintoma, reação, contraindicação, gravidez, medicamento, ou pedir uma indicação de tratamento para o caso dela;
 - quiser negociar preço, desconto, parcelamento ou pacote;
 - reclamar, estiver insatisfeita, ou pedir para falar com a Noely ou com uma pessoa;
@@ -282,6 +288,26 @@ const tools: Anthropic.Tool[] = [
         nome_completo: { type: 'string', description: 'nome completo da pessoa' },
       },
       required: ['servicos', 'data', 'horario', 'nome_completo'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'meus_agendamentos',
+    description: 'Lista os próximos agendamentos marcados da pessoa desta conversa (pelo número do WhatsApp), com os ids. Use antes de desmarcar.',
+    strict: true,
+    input_schema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'desmarcar',
+    description:
+      'Desmarca agendamento(s) da pessoa desta conversa. Só use depois de meus_agendamentos e de a pessoa responder DESMARCAR (ou cancelar) confirmando o resumo.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        agendamentos: { type: 'array', items: { type: 'string' }, description: 'ids devolvidos por meus_agendamentos' },
+      },
+      required: ['agendamentos'],
       additionalProperties: false,
     },
   },
@@ -362,6 +388,34 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
       logger.warn({ err }, 'Ana: agendamento recusado');
       return 'Não foi possível agendar: esse horário não está mais disponível ou os dados não conferem. Consulte ver_horarios de novo e ofereça outro horário; se continuar dando erro, chame a Noely.';
     }
+  }
+
+  if (name === 'meus_agendamentos' || name === 'desmarcar') {
+    // Só agendamentos do cadastro com o número desta conversa: nunca de outra pessoa.
+    const customer = turn.phoneDigits.startsWith('lid:') ? null : await findCustomerByPhone(prisma, turn.tenantId, turn.phoneDigits);
+    const upcoming = customer
+      ? await prisma.appointment.findMany({
+          where: { tenantId: turn.tenantId, customerId: customer.id, status: 'CONFIRMED', startAt: { gt: new Date() } },
+          include: { service: { select: { name: true } } },
+          orderBy: { startAt: 'asc' },
+          take: 10,
+        })
+      : [];
+    if (!upcoming.length) return 'Nenhum agendamento futuro encontrado para este número. Chame a Noely.';
+    const when = (d: Date) => `${WEEKDAYS[Number(formatInTimeZone(d, turn.timezone, 'i')) % 7]} ${formatInTimeZone(d, turn.timezone, "dd/MM/yyyy 'às' HH:mm")}`;
+
+    if (name === 'meus_agendamentos') {
+      return `Próximos agendamentos:\n${upcoming.map((a) => `[id: ${a.id}] ${a.service.name} — ${when(a.startAt)}`).join('\n')}`;
+    }
+
+    const wanted = Array.isArray(input.agendamentos) ? input.agendamentos.map(String) : [];
+    const chosen = upcoming.filter((a) => wanted.includes(a.id));
+    if (!chosen.length) return 'Esse agendamento não está entre os próximos desta pessoa. Use meus_agendamentos de novo.';
+    for (const a of chosen) await updateAppointmentStatus(turn.tenantId, a.id, 'CANCELLED', 'Ana (WhatsApp)');
+    const info = await describeAppointment(turn.tenantId, chosen.map((a) => a.id));
+    if (info) await notify(turn.tenantId, 'CANCELLED', 'Ana desmarcou pelo WhatsApp', info.text);
+    logger.info({ appointmentIds: chosen.map((a) => a.id) }, 'Ana: agendamento desmarcado');
+    return `Desmarcado: ${chosen.map((a) => `${a.service.name} — ${when(a.startAt)}`).join('; ')}.`;
   }
 
   if (name === 'chamar_noely') {

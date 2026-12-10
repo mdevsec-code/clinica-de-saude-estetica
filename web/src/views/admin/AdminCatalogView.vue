@@ -3,7 +3,7 @@ import StatTiles from '@/components/admin/StatTiles.vue';
 import ImageUploadButton from '@/components/admin/ImageUploadButton.vue';
 import { assetUrl } from '@/utils/images';
 import { thumbUrl } from '@/utils/images';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import Sortable from 'sortablejs';
 import { useRouter } from 'vue-router';
 import { ApiError } from '@/services/api';
@@ -180,6 +180,9 @@ async function submitNewCategory() {
       featured: newCategory.featured,
     });
     categories.value.push({ ...category, services: [] });
+    // Categoria vazia não aparece para agendar: já abre o "Novo serviço" dela.
+    openServiceForm(category.id);
+    nextTick(() => document.querySelector('.admin-new-service-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
     newCategory.name = '';
     newCategory.imageUrl = '';
     newCategory.featured = false;
@@ -368,6 +371,10 @@ async function toggleServiceActive(service: AdminService) {
         <h2>
           Nova categoria
         </h2>
+        <p class="admin-catalog__hint">
+          Categoria é o grupo (ex.: Depilação). Para incluir um procedimento com preço e duração, use
+          <strong>+ Novo serviço</strong> no fim da categoria certa, mais abaixo.
+        </p>
         <div class="admin-form-row">
           <label class="admin-field">
             Nome
@@ -650,6 +657,12 @@ async function toggleServiceActive(service: AdminService) {
   gap: 10px;
   font-size: 1.1rem;
   margin-bottom: var(--space-3);
+}
+
+.admin-catalog__hint {
+  margin: 0 0 var(--space-3);
+  font-size: max(0.85rem, 13px);
+  color: var(--color-ink-muted);
 }
 
 .admin-card__icon {

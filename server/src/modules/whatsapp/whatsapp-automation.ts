@@ -299,7 +299,9 @@ async function handleIncoming(message: IncomingWhatsappMessage) {
     // 3. "SIM" para uma confirmação pendente: o agendamento futuro mais
     // próximo desse número que recebeu a confirmação e ainda não foi
     // confirmado pela paciente.
-    if (YES_RE.test(normalize(message.text))) {
+    // "sim, pode desmarcar" é pedido de cancelamento (a Ana cuida), não confirmação.
+    const said = normalize(message.text);
+    if (YES_RE.test(said) && !/desmarc|cancel|nao (vou|posso|consigo)/.test(said)) {
       // SIM para uma proposta de novo horário vem antes da confirmação: quem
       // recebeu a proposta já tinha confirmado o horário antigo.
       const offers = await prisma.appointment.findMany({
