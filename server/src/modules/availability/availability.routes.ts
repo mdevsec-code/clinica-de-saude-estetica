@@ -29,7 +29,7 @@ availabilityRouter.get(
 const daysQuerySchema = z.object({
   serviceIds: z.string().min(1),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use o formato AAAA-MM-DD'),
-  days: z.coerce.number().int().min(1).max(42).default(21),
+  days: z.coerce.number().int().min(1).max(62).default(21),
 });
 
 availabilityRouter.get(

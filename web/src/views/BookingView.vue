@@ -58,7 +58,8 @@ function toLocalDateKey(date: Date) {
 }
 
 // --- Etapa 2: data ---
-const DAYS_AHEAD = 21;
+// 2 meses: com folgas longas (ex.: Ano-Novo) 3 semanas não alcançavam o mês seguinte.
+const DAYS_AHEAD = 60;
 // Dias com horário livre para os serviços escolhidos: dia cheio, bloqueado
 // ou fechado nem aparece (antes aparecia e dava "sem horários" ao tocar).
 const availableDays = ref<Set<string> | null>(null);
@@ -95,7 +96,7 @@ const dateOptions = computed(() => {
   return options;
 });
 
-// Datas além das 3 semanas da grade: campo de data livre, até o limite que o
+// Datas além dos 2 meses da grade: campo de data livre, até o limite que o
 // servidor libera (TenantSettings.maxAdvanceDays = 420 dias, ~14 meses).
 const MAX_ADVANCE_DAYS = 420;
 const minDateKey = toLocalDateKey(new Date());
@@ -357,7 +358,7 @@ function goBack() {
         <h2>Escolha o dia</h2>
         <LoadingState v-if="loadingDays" label="Buscando dias com horário livre…" />
         <p v-else-if="availableDays && !dateOptions.length" class="date-empty">
-          Não há horários livres nas próximas 3 semanas para {{ booking.selectedServices.length > 1 ? 'esses procedimentos' : 'esse procedimento' }}.
+          Não há horários livres nos próximos 2 meses para {{ booking.selectedServices.length > 1 ? 'esses procedimentos' : 'esse procedimento' }}.
           Escolha uma data mais adiante abaixo ou fale com a clínica pelo WhatsApp.
         </p>
         <div v-else class="date-strip" role="listbox" aria-label="Datas disponíveis">
@@ -547,7 +548,7 @@ function goBack() {
 }
 
 .date-strip {
-  /* Grade com as 3 semanas inteiras à vista, em vez de uma tira rolando de
+  /* Grade com os 2 meses inteiros à vista, em vez de uma tira rolando de
      lado: na tira, o último dia visível ficava cortado na borda da tela. */
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
