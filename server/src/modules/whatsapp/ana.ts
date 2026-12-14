@@ -6,7 +6,7 @@ import { prisma } from '../../lib/prisma';
 import { createAppointment, updateAppointmentStatus } from '../appointments/appointments.service';
 import { computeAvailableSlots } from '../availability/availability.service';
 import { listCategoriesWithServices } from '../catalog/catalog.service';
-import { findCustomerByPhone } from '../customers/customers.service';
+import { findCustomerByPhone, findOrCreateCustomer } from '../customers/customers.service';
 import { describeAppointment, notify } from '../notifications/notifications.service';
 import { phoneKey, replyWhatsapp, showTyping, type IncomingWhatsappMessage } from './whatsapp-connection';
 
@@ -210,6 +210,7 @@ function systemPrompt(ctx: Awaited<ReturnType<typeof clinicContext>>) {
    c) só use a ferramenta desmarcar depois que ela responder desmarcar ou cancelar de forma clara;
    d) depois, diga em uma frase que foi desmarcado e que, quando quiser, pode marcar outro dia pelo site: ${link}
    Se não houver agendamento para este número, chame a Noely.
+7. Aniversário: a clínica dá *10% de desconto* em procedimentos no aniversário. Você sabe pelo cadastro (informado depois destas instruções) se a data já está cadastrada. Se NÃO estiver, pergunte uma vez na conversa, em uma frase, se ela quer cadastrar a data de nascimento para ganhar 10% de desconto no aniversário. Pergunte depois de resolver o que ela pediu (não na apresentação, não junto com o menu, nunca depois de chamar a Noely). Se ela informar a data (dia, mês e ano), use salvar_aniversario e agradeça em uma frase. Se recusar, não insista. Nunca pergunte a quem já tem a data cadastrada.
 
 # Quando chamar a Noely (ferramenta chamar_noely)
 Chame a Noely, e avise a pessoa que a Dra. Noely vai responder pessoalmente assim que possível, quando:
@@ -308,6 +309,20 @@ const tools: Anthropic.Tool[] = [
         agendamentos: { type: 'array', items: { type: 'string' }, description: 'ids devolvidos por meus_agendamentos' },
       },
       required: ['agendamentos'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'salvar_aniversario',
+    description: 'Cadastra a data de nascimento da pessoa desta conversa (para o desconto de aniversário). Só use quando ela informar a data.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        data: { type: 'string', description: 'data de nascimento no formato AAAA-MM-DD' },
+        nome_completo: { type: 'string', description: 'nome completo, se ela ainda não for paciente cadastrada; senão, vazio' },
+      },
+      required: ['data', 'nome_completo'],
       additionalProperties: false,
     },
   },
@@ -418,6 +433,19 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
     return `Desmarcado: ${chosen.map((a) => `${a.service.name} — ${when(a.startAt)}`).join('; ')}.`;
   }
 
+  if (name === 'salvar_aniversario') {
+    if (turn.phoneDigits.startsWith('lid:')) return 'Não foi possível salvar: o número desta pessoa está oculto pelo WhatsApp.';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data);
+    const birth = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+    const valid = birth && birth.getUTCDate() === +m![3] && +m![1] >= 1900 && birth < new Date();
+    if (!valid) return 'Data inválida. Peça dia, mês e ano de nascimento de novo.';
+    const nome = String(input.nome_completo ?? '').trim() || turn.displayName;
+    const { customer } = await findOrCreateCustomer(prisma, turn.tenantId, { name: nome, whatsapp: turn.phoneDigits });
+    await prisma.customer.update({ where: { id: customer.id }, data: { birthDate: birth } });
+    logger.info({ customerId: customer.id }, 'Ana: data de aniversário cadastrada');
+    return `Data de aniversário cadastrada no cadastro de ${customer.name}.`;
+  }
+
   if (name === 'chamar_noely') {
     const motivo = String(input.motivo ?? '').slice(0, 300);
     const phone = turn.phoneDigits.startsWith('lid:') ? 'número oculto' : turn.phoneDigits;
@@ -452,8 +480,8 @@ async function answer(key: string, message: IncomingWhatsappMessage, text: strin
   const dynamic = [
     `Agora: ${WEEKDAYS[Number(formatInTimeZone(now, timezone, 'i')) % 7]}, ${formatInTimeZone(now, timezone, "dd/MM/yyyy 'às' HH:mm")} (fuso ${timezone}).`,
     known
-      ? `Esta pessoa já é paciente da clínica: ${known.name}.`
-      : `Nome no perfil do WhatsApp: ${message.pushName ?? '(sem nome)'} — ainda não é paciente cadastrada.`,
+      ? `Esta pessoa já é paciente da clínica: ${known.name}. Data de aniversário: ${known.birthDate ? `cadastrada (${formatInTimeZone(known.birthDate, 'UTC', 'dd/MM')})` : 'NÃO cadastrada'}.`
+      : `Nome no perfil do WhatsApp: ${message.pushName ?? '(sem nome)'} — ainda não é paciente cadastrada (data de aniversário NÃO cadastrada).`,
     past.length ? 'A conversa já começou: não se apresente de novo.' : 'Esta é a primeira mensagem da conversa.',
   ].join('\n');
 

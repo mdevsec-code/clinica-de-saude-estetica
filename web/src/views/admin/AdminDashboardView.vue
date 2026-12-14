@@ -1646,6 +1646,13 @@ a.kpi-card {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-5) var(--space-7);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* "dias ainda têm horário livre, de 10" numa linha só empurrava o número para fora da tela. */
+.admin-dashboard__hero-stat-hint {
+  max-width: 20ch;
 }
 
 /* Celular: "Hoje" e "Até o Natal" lado a lado (empilhados ocupavam meia tela). */
@@ -1715,6 +1722,11 @@ a.kpi-card {
 
 .today__time {
   font-size: clamp(1.4rem, 9cqi, 2.4rem);
+}
+
+/* Valores em reais têm 12+ caracteres ("R$ 12.390,00"): com 13cqi passavam da borda do cartão. */
+.kpi-card .kpi-card__value[data-count-currency] {
+  font-size: clamp(1.1rem, 9.5cqi, 2.4rem);
 }
 
 .kpi-card__label,
