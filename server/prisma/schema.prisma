@@ -456,6 +456,11 @@ model Appointment {
   reminder2hSentAt        DateTime? @db.Timestamptz(3)
   // Paciente respondeu "SIM" à mensagem de confirmação.
   clientConfirmedAt       DateTime? @db.Timestamptz(3)
+  // Sem o "SIM": aviso de que o horário será liberado; sem resposta da
+  // paciente até o prazo, a automação desmarca (whatsapp-automation).
+  noConfirmWarnSentAt     DateTime? @db.Timestamptz(3)
+  // A paciente escreveu algo depois do aviso: não desmarca sozinha.
+  noConfirmReplyAt        DateTime? @db.Timestamptz(3)
   // Proposta de novo horário enviada pelo WhatsApp quando o agendamento
   // ficou antes da abertura do dia (o sábado passou a abrir às 09:00 com
   // pacientes já marcadas às 08:00). A paciente responde SIM e o sistema
@@ -525,6 +530,9 @@ model Expense {
   dueAt       DateTime?       @db.Date
   paidAt      DateTime?       @db.Date
   notes       String?
+  // Gasto fixo: o mais recente da série fica marcado; no mês seguinte vira
+  // a conta do mês (pendente) e passa a marca adiante (finance.service).
+  recurring   Boolean         @default(false)
   createdAt   DateTime        @default(now()) @db.Timestamptz(3)
 
   bankTransactions BankTransaction[]
@@ -601,6 +609,8 @@ enum MessageTemplateKey {
   RESCHEDULE_OFFER
   RESCHEDULE_DONE
   BIRTHDAY
+  NO_CONFIRM_WARNING
+  NO_CONFIRM_CANCELLED
 }
 
 model MessageTemplate {

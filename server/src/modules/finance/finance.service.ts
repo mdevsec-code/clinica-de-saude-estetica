@@ -30,6 +30,7 @@ interface ExpenseInput {
   dueAt?: string | null;
   paidAt?: string | null;
   notes?: string | null;
+  recurring?: boolean;
 }
 
 // PENDING precisa de dueAt (é o que alimenta "vencimentos do dia"); PAID
@@ -59,6 +60,7 @@ export async function createExpense(tenantId: string, input: ExpenseInput) {
       dueAt: input.dueAt ? new Date(input.dueAt) : null,
       paidAt: input.paidAt ? new Date(input.paidAt) : null,
       notes: input.notes ?? null,
+      recurring: input.recurring ?? false,
     },
   });
 }
@@ -82,6 +84,7 @@ export async function updateExpense(tenantId: string, id: string, input: Partial
       dueAt: input.dueAt !== undefined ? (input.dueAt ? new Date(input.dueAt) : null) : undefined,
       paidAt: input.paidAt !== undefined ? (input.paidAt ? new Date(input.paidAt) : null) : undefined,
       notes: input.notes === undefined ? undefined : input.notes,
+      recurring: input.recurring ?? undefined,
     },
   });
 }
@@ -103,6 +106,54 @@ export async function deleteExpense(tenantId: string, id: string) {
   const expense = await prisma.expense.findFirst({ where: { id, tenantId } });
   if (!expense) throw new NotFoundError('Gasto não encontrado.');
   await prisma.expense.delete({ where: { id } });
+}
+
+// Mesmo dia no mês seguinte (31/01 → 28/02). Datas @db.Date: meia-noite UTC.
+// shortcut: depois de um mês curto o dia fica no menor (28/02 → 28/03); guardar o dia original se incomodar.
+export function sameDayNextMonth(ref: Date): Date {
+  const y = ref.getUTCFullYear();
+  const m = ref.getUTCMonth() + 1;
+  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(ref.getUTCDate(), lastDay)));
+}
+
+// Gastos fixos: quando chega um mês novo, o último gasto da série vira a
+// conta do mês (pendente, mesmo dia de vencimento) e passa a marca adiante.
+// Desmarcar "repetir" no último gasto encerra a série.
+export async function generateRecurringExpenses() {
+  const tenants = await prisma.tenant.findMany({ select: { id: true, timezone: true } });
+  for (const tenant of tenants) {
+    const month = formatInTimeZone(new Date(), tenant.timezone, 'yyyy-MM');
+    const series = await prisma.expense.findMany({ where: { tenantId: tenant.id, recurring: true } });
+    for (let expense of series) {
+      // Servidor parado por meses: cria um por mês até alcançar o atual.
+      for (let ref = expense.dueAt ?? expense.paidAt ?? expense.createdAt; ref.toISOString().slice(0, 7) < month; ) {
+        ref = sameDayNextMonth(ref);
+        const [, next] = await prisma.$transaction([
+          prisma.expense.update({ where: { id: expense.id }, data: { recurring: false } }),
+          prisma.expense.create({
+            data: {
+              tenantId: tenant.id,
+              description: expense.description,
+              category: expense.category,
+              amountCents: expense.amountCents,
+              status: 'PENDING',
+              dueAt: ref,
+              notes: expense.notes,
+              recurring: true,
+            },
+          }),
+        ]);
+        expense = next;
+      }
+    }
+  }
+}
+
+export function startRecurringExpenses(intervalMs = 60 * 60_000) {
+  const run = () => generateRecurringExpenses().catch((err) => console.error('Falha ao gerar gastos fixos do mês:', err));
+  setTimeout(run, 30_000);
+  return setInterval(run, intervalMs);
 }
 
 async function getTenantTimezone(tenantId: string) {

@@ -26,6 +26,7 @@ export interface ExpensePayload {
   dueAt?: string | null;
   paidAt?: string | null;
   notes?: string | null;
+  recurring?: boolean;
 }
 
 export function createExpense(payload: ExpensePayload) {

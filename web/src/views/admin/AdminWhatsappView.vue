@@ -132,12 +132,20 @@ const TEMPLATE_META: Record<MessageTemplateKey, { label: string; when: string }>
     when: 'Enviada quando um agendamento ficou antes da abertura do dia (ex.: sábado, que agora abre às 09:00). Use {NovoHorario} para o horário proposto. Se a paciente responder SIM, o horário é remarcado sozinho.',
   },
   RESCHEDULE_DONE: { label: 'Remarcação confirmada', when: 'Enviada quando a paciente responde SIM à proposta e o horário é remarcado.' },
+  NO_CONFIRM_WARNING: {
+    label: 'Aviso: falta de confirmação',
+    when: 'Enviada entre 20h e 4h antes do atendimento para quem ainda não respondeu SIM. Sem nenhuma resposta em 3 horas, o horário é desmarcado sozinho. Desligar esta mensagem desliga o cancelamento automático.',
+  },
+  NO_CONFIRM_CANCELLED: {
+    label: 'Desmarcado por falta de confirmação',
+    when: 'Enviada quando o horário é liberado porque a paciente não respondeu ao aviso. A Dra. Noely recebe um aviso no sininho.',
+  },
   BIRTHDAY: {
     label: 'Aniversário',
     when: 'Enviada sozinha no dia do aniversário da paciente (a partir das 9h), uma vez por ano. Só para quem tem data de nascimento no cadastro.',
   },
 };
-const TEMPLATE_ORDER: MessageTemplateKey[] = ['WELCOME', 'CONFIRMATION', 'CONFIRMATION_THANKS', 'REMINDER_DAY_BEFORE', 'REMINDER_2H', 'RESCHEDULE_OFFER', 'RESCHEDULE_DONE', 'BIRTHDAY'];
+const TEMPLATE_ORDER: MessageTemplateKey[] = ['WELCOME', 'CONFIRMATION', 'CONFIRMATION_THANKS', 'REMINDER_DAY_BEFORE', 'REMINDER_2H', 'NO_CONFIRM_WARNING', 'NO_CONFIRM_CANCELLED', 'RESCHEDULE_OFFER', 'RESCHEDULE_DONE', 'BIRTHDAY'];
 
 const templates = ref<MessageTemplate[]>([]);
 const loading = ref(true);

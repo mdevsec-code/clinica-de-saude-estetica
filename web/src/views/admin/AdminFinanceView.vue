@@ -11,6 +11,7 @@ import {
   fetchExpenses,
   fetchTodaySummary,
   markExpensePaid,
+  updateExpense,
 } from '@/services/admin-finance.service';
 import type { DailyRevenueHistory, DreReport, Expense, ExpenseCategory, ExpenseStatus, TodaySummary } from '@/types';
 import LoadingState from '@/components/LoadingState.vue';
@@ -167,6 +168,7 @@ const form = reactive({
   paidAt: todayKey,
   dueAt: todayKey,
   notes: '',
+  recurring: false,
 });
 const creating = ref(false);
 const createError = ref<string | null>(null);
@@ -197,11 +199,13 @@ async function onCreate() {
       dueAt: form.status === 'PENDING' ? form.dueAt : null,
       paidAt: form.status === 'PAID' ? form.paidAt : null,
       notes: form.notes.trim() || undefined,
+      recurring: form.recurring,
     });
     expenses.value.unshift(expense);
     form.description = '';
     form.amountInput = '';
     form.notes = '';
+    form.recurring = false;
     loadToday();
   } catch (err) {
     createError.value = err instanceof ApiError ? err.message : 'Não foi possível salvar o gasto.';
@@ -224,6 +228,14 @@ async function onMarkPaid(expense: Expense) {
   } finally {
     payingId.value = null;
   }
+}
+
+// --- Parar a repetição de um gasto fixo ---
+async function onStopRecurring(expense: Expense) {
+  if (!confirm(`Parar de repetir "${expense.description}" nos próximos meses?`)) return;
+  const { expense: updated } = await updateExpense(expense.id, { recurring: false });
+  const idx = expenses.value.findIndex((e) => e.id === expense.id);
+  if (idx !== -1) expenses.value[idx] = updated;
 }
 
 // --- Excluir ---
@@ -465,6 +477,10 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
             Observações (opcional)
             <input v-model="form.notes" type="text" />
           </label>
+          <label class="admin-finance__recurring" data-tooltip="Gasto fixo: todo mês entra de novo como pendente, no mesmo dia de vencimento">
+            <input v-model="form.recurring" type="checkbox" />
+            Repetir todo mês
+          </label>
           <button type="submit" class="button button--primary" :disabled="creating">
             {{ creating ? 'Salvando…' : 'Adicionar gasto' }}
           </button>
@@ -483,6 +499,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
             <span class="admin-finance__description">
               {{ expense.description }}
               <span v-if="expense.status === 'PENDING'" class="admin-finance__badge admin-finance__badge--pending">Pendente</span>
+              <span v-if="expense.recurring" class="admin-finance__badge admin-finance__badge--recurring">Fixo mensal</span>
             </span>
             <span class="admin-finance__meta">
               <span class="admin-finance__category-dot" :style="{ background: CATEGORY_COLORS[expense.category] }" />
@@ -503,6 +520,7 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
             >
               Marcar como pago
             </button>
+            <button v-if="expense.recurring" type="button" class="admin-link-btn" @click="onStopRecurring(expense)">Parar de repetir</button>
             <button type="button" class="admin-link-btn admin-link-btn--danger" :disabled="deletingId === expense.id" @click="onDelete(expense)">
               Excluir
             </button>
@@ -966,6 +984,21 @@ const maxDreCategoryCents = computed(() => Math.max(1, ...(dre.value?.expensesBy
 .admin-finance__badge--pending {
   background: var(--color-gold-100);
   color: var(--color-gold-700);
+}
+
+.admin-finance__badge--recurring {
+  background: var(--color-rose-100);
+  color: var(--color-rose-700);
+}
+
+.admin-finance__recurring {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-end;
+  min-height: 44px;
+  font-size: max(0.9rem, 13px);
+  cursor: pointer;
 }
 
 .admin-finance__meta {

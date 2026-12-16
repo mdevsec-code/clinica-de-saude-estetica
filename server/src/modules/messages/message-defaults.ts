@@ -92,6 +92,20 @@ Para comemorar, você ganhou *10% de desconto* no próximo procedimento que quis
 É só agendar pelo link {LinkAgendamento} ou responder esta mensagem.
 
 Com carinho, {Profissional} 💐`,
+
+  // Sem o "SIM" da confirmação: aviso entre 20h e 4h antes do horário. Sem
+  // resposta em 3 horas, o horário é liberado (NO_CONFIRM_CANCELLED).
+  NO_CONFIRM_WARNING: `{Saudacao}, {Cliente}! ✨
+
+Ainda não recebemos a confirmação do seu horário de *{Data} às {Horario}* — {Servico}.
+
+Por favor, responda *SIM* para manter o horário. Se não tivermos resposta nas próximas *3 horas*, o horário será liberado para outra cliente.`,
+
+  NO_CONFIRM_CANCELLED: `{Saudacao}, {Cliente}.
+
+Como não recebemos a confirmação, seu horário de {Data} às {Horario} — {Servico} foi liberado.
+
+Quando quiser, é só marcar um novo horário pelo link {LinkAgendamento} ou responder esta mensagem. 💖`,
 };
 
 export const MESSAGE_TEMPLATE_KEYS = Object.keys(DEFAULT_MESSAGE_TEMPLATES) as MessageTemplateKey[];

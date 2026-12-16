@@ -154,6 +154,7 @@ export interface Expense {
   dueAt: string | null;
   paidAt: string | null;
   notes: string | null;
+  recurring: boolean;
   createdAt: string;
 }
 
@@ -389,7 +390,9 @@ export type MessageTemplateKey =
   | 'REMINDER_2H'
   | 'RESCHEDULE_OFFER'
   | 'RESCHEDULE_DONE'
-  | 'BIRTHDAY';
+  | 'BIRTHDAY'
+  | 'NO_CONFIRM_WARNING'
+  | 'NO_CONFIRM_CANCELLED';
 
 export interface MessageTemplate {
   key: MessageTemplateKey;

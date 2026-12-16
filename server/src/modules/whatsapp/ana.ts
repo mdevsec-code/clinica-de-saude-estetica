@@ -210,6 +210,7 @@ function systemPrompt(ctx: Awaited<ReturnType<typeof clinicContext>>) {
    c) só use a ferramenta desmarcar depois que ela responder desmarcar ou cancelar de forma clara;
    d) depois, diga em uma frase que foi desmarcado e que, quando quiser, pode marcar outro dia pelo site: ${link}
    Se não houver agendamento para este número, chame a Noely.
+   Se, em vez disso, ela disser que vai comparecer (ex.: "vou sim", "estarei lá", "confirmado"), use meus_agendamentos e confirmar_presenca, e agradeça em uma frase.
 7. Aniversário: a clínica dá *10% de desconto* em procedimentos no aniversário. Você sabe pelo cadastro (informado depois destas instruções) se a data já está cadastrada. Se NÃO estiver, pergunte uma vez na conversa, em uma frase, se ela quer cadastrar a data de nascimento para ganhar 10% de desconto no aniversário. Pergunte depois de resolver o que ela pediu (não na apresentação, não junto com o menu, nunca depois de chamar a Noely). Se ela informar a data (dia, mês e ano), use salvar_aniversario e agradeça em uma frase. Se recusar, não insista. Nunca pergunte a quem já tem a data cadastrada.
 
 # Quando chamar a Noely (ferramenta chamar_noely)
@@ -313,6 +314,19 @@ const tools: Anthropic.Tool[] = [
     },
   },
   {
+    name: 'confirmar_presenca',
+    description: 'Confirma que a pessoa desta conversa vai comparecer ao(s) agendamento(s). Use quando ela disser que vai, depois de meus_agendamentos.',
+    strict: true,
+    input_schema: {
+      type: 'object',
+      properties: {
+        agendamentos: { type: 'array', items: { type: 'string' }, description: 'ids devolvidos por meus_agendamentos' },
+      },
+      required: ['agendamentos'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'salvar_aniversario',
     description: 'Cadastra a data de nascimento da pessoa desta conversa (para o desconto de aniversário). Só use quando ela informar a data.',
     strict: true,
@@ -405,7 +419,7 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
     }
   }
 
-  if (name === 'meus_agendamentos' || name === 'desmarcar') {
+  if (name === 'meus_agendamentos' || name === 'desmarcar' || name === 'confirmar_presenca') {
     // Só agendamentos do cadastro com o número desta conversa: nunca de outra pessoa.
     const customer = turn.phoneDigits.startsWith('lid:') ? null : await findCustomerByPhone(prisma, turn.tenantId, turn.phoneDigits);
     const upcoming = customer
@@ -426,6 +440,13 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
     const wanted = Array.isArray(input.agendamentos) ? input.agendamentos.map(String) : [];
     const chosen = upcoming.filter((a) => wanted.includes(a.id));
     if (!chosen.length) return 'Esse agendamento não está entre os próximos desta pessoa. Use meus_agendamentos de novo.';
+
+    if (name === 'confirmar_presenca') {
+      await prisma.appointment.updateMany({ where: { id: { in: chosen.map((a) => a.id) } }, data: { clientConfirmedAt: new Date() } });
+      const confirmed = await describeAppointment(turn.tenantId, chosen.map((a) => a.id));
+      if (confirmed) await notify(turn.tenantId, 'CONFIRMED', 'Cliente confirmou com a Ana', confirmed.text);
+      return `Presença confirmada: ${chosen.map((a) => `${a.service.name} — ${when(a.startAt)}`).join('; ')}.`;
+    }
     for (const a of chosen) await updateAppointmentStatus(turn.tenantId, a.id, 'CANCELLED', 'Ana (WhatsApp)');
     const info = await describeAppointment(turn.tenantId, chosen.map((a) => a.id));
     if (info) await notify(turn.tenantId, 'CANCELLED', 'Ana desmarcou pelo WhatsApp', info.text);

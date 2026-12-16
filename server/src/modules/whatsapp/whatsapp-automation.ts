@@ -7,6 +7,7 @@ import { prisma } from '../../lib/prisma';
 import { listMessageTemplates } from '../messages/messages.service';
 import { anaServes, isAnaPaused, isFamilyNumber, noteAutoReply, pauseAna, queueForAna } from './ana';
 import { describeAppointment, notify } from '../notifications/notifications.service';
+import { updateAppointmentStatus } from '../appointments/appointments.service';
 import {
   isWhatsappConnected,
   onIncomingWhatsappMessage,
@@ -295,6 +296,15 @@ async function handleIncoming(message: IncomingWhatsappMessage) {
   try {
     await touchConversation(tenantId, phoneDigits);
     const timezone = await tenantTimezone(tenantId);
+
+    // Respondeu qualquer coisa depois do aviso de "sem confirmação": não
+    // desmarca sozinha (a Ana conversa; se não puder ir, ela desmarca).
+    const warned = await prisma.appointment.findMany({
+      where: { tenantId, status: 'CONFIRMED', noConfirmWarnSentAt: { not: null }, noConfirmReplyAt: null, clientConfirmedAt: null, startAt: { gt: new Date() } },
+      select: { id: true, customer: { select: { whatsapp: true } } },
+    });
+    const repliedIds = warned.filter((a) => phoneKey(a.customer.whatsapp) === key).map((a) => a.id);
+    if (repliedIds.length) await prisma.appointment.updateMany({ where: { id: { in: repliedIds } }, data: { noConfirmReplyAt: new Date() } });
 
     // 3. "SIM" para uma confirmação pendente: o agendamento futuro mais
     // próximo desse número que recebeu a confirmação e ainda não foi
@@ -607,6 +617,75 @@ async function sendReminders(tenantId: string, timezone: string) {
   }
 }
 
+// --- 6. Sem confirmação ----------------------------------------------------
+// Quem recebeu a confirmação e não respondeu SIM: entre 20h e 4h antes do
+// horário recebe o aviso; sem nenhuma resposta em 3 horas, o horário é
+// desmarcado e liberado. Desligar o modelo NO_CONFIRM_WARNING desliga tudo.
+const NO_CONFIRM_DEADLINE = 3 * HOUR;
+async function handleUnconfirmed(tenantId: string, timezone: string) {
+  const warning = await enabledTemplate(tenantId, 'NO_CONFIRM_WARNING');
+  if (!warning) return;
+  const now = new Date();
+  const hour = Number(formatInTimeZone(now, timezone, 'H'));
+  if (hour >= QUIET_FROM_HOUR || hour < QUIET_UNTIL_HOUR) return;
+
+  const unconfirmed = { tenantId, status: 'CONFIRMED' as const, clientConfirmedAt: null, startAt: { gt: now } };
+
+  // 1. Aviso. Confirmação enviada há 2h+ (quem acabou de marcar ainda não teve
+  // tempo de responder) e horário a 4h+ (o prazo de 3h termina antes dele).
+  const toWarn = await prisma.appointment.findMany({
+    where: {
+      ...unconfirmed,
+      noConfirmWarnSentAt: null,
+      confirmationSentAt: { not: null, lte: new Date(now.getTime() - 2 * HOUR) },
+      startAt: { gte: new Date(now.getTime() + NO_CONFIRM_DEADLINE + HOUR), lte: new Date(now.getTime() + 20 * HOUR) },
+      rescheduleOfferSentAt: null,
+    },
+    include: messageInclude,
+    orderBy: { startAt: 'asc' },
+  });
+  const handled = new Set<string>();
+  for (const appt of toWarn) {
+    if (handled.has(appt.id)) continue;
+    const visit = await visitOf(appt);
+    const ids = visit.map((a) => a.id);
+    ids.forEach((id) => handled.add(id));
+    try {
+      await sendWhatsappText(tenantId, appt.customer.whatsapp, renderTemplate(warning, await buildVariables(tenantId, timezone, asVisit(visit))));
+      await prisma.appointment.updateMany({ where: { id: { in: ids } }, data: { noConfirmWarnSentAt: new Date() } });
+      await markContactGreeted(tenantId, appt.customer.whatsapp);
+      logger.info({ appointmentId: appt.id }, 'Aviso de falta de confirmação enviado');
+    } catch (err) {
+      logger.error({ err, appointmentId: appt.id }, 'Falha ao enviar aviso de falta de confirmação');
+      if (!isWhatsappConnected(tenantId)) return;
+    }
+  }
+
+  // 2. Prazo vencido sem resposta nenhuma: desmarca a visita inteira.
+  const expired = await prisma.appointment.findMany({
+    where: { ...unconfirmed, noConfirmReplyAt: null, noConfirmWarnSentAt: { lte: new Date(now.getTime() - NO_CONFIRM_DEADLINE) } },
+    include: messageInclude,
+    orderBy: { startAt: 'asc' },
+  });
+  const cancelledNotice = await enabledTemplate(tenantId, 'NO_CONFIRM_CANCELLED');
+  handled.clear();
+  for (const appt of expired) {
+    if (handled.has(appt.id)) continue;
+    const visit = (await visitOf(appt)).filter((a) => expired.some((e) => e.id === a.id));
+    const ids = visit.map((a) => a.id);
+    ids.forEach((id) => handled.add(id));
+    for (const id of ids) await updateAppointmentStatus(tenantId, id, 'CANCELLED', 'Ana (sem confirmação)');
+    logger.info({ appointmentIds: ids }, 'Desmarcado por falta de confirmação');
+    const info = await describeAppointment(tenantId, ids);
+    if (info) await notify(tenantId, 'CANCELLED', 'Desmarcado: cliente não confirmou', info.text);
+    if (cancelledNotice) {
+      await sendWhatsappText(tenantId, appt.customer.whatsapp, renderTemplate(cancelledNotice, await buildVariables(tenantId, timezone, asVisit(visit))))
+        .then(() => markContactGreeted(tenantId, appt.customer.whatsapp))
+        .catch((err) => logger.error({ err, appointmentId: appt.id }, 'Falha ao avisar o cancelamento por falta de confirmação'));
+    }
+  }
+}
+
 // --- 5. Aniversário ------------------------------------------------------
 // No dia do aniversário (data de nascimento do cadastro), a partir das 9h e
 // até as 20h no horário da clínica: uma mensagem por paciente por ano.
@@ -664,6 +743,7 @@ export function startReminderScheduler(intervalMs = 60_000) {
         await sendRescheduleOffers(tenant.id, tenant.timezone);
         await sendReminders(tenant.id, tenant.timezone);
         await sendBirthdays(tenant.id, tenant.timezone);
+        await handleUnconfirmed(tenant.id, tenant.timezone);
       }
     } catch (err) {
       logger.error({ err }, 'Falha na varredura de lembretes');

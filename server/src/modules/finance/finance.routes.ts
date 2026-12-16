@@ -79,6 +79,7 @@ const expenseInputSchema = z.object({
   dueAt: z.string().nullable().optional(),
   paidAt: z.string().nullable().optional(),
   notes: z.string().max(500).nullable().optional(),
+  recurring: z.boolean().optional(),
 });
 
 financeRouter.post(
