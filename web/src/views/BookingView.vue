@@ -206,9 +206,10 @@ function validateDetails() {
   if (booking.customer.name.trim().length < 2) {
     errors.name = 'Informe seu nome completo.';
   }
-  const digits = booking.customer.whatsapp.replace(/\D/g, '');
-  if (digits.length < 10 || digits.length > 13) {
-    errors.whatsapp = 'Informe um WhatsApp válido, com DDD.';
+  // Celular com DDD e o 9 (11 números), com ou sem o 55 — a mesma regra do servidor.
+  const digits = booking.customer.whatsapp.replace(/\D/g, '').replace(/^55(?=\d{11}$)/, '');
+  if (!/^[1-9]{2}9\d{8}$/.test(digits)) {
+    errors.whatsapp = 'Informe o celular com DDD e o 9 na frente (11 números), ex.: 71 98765-4321.';
   }
   formErrors.value = errors;
   return Object.keys(errors).length === 0;

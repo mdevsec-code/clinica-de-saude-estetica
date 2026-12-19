@@ -1,3 +1,4 @@
+import { brMobileSchema } from '../../utils/phone';
 import { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler } from '../../utils/async-handler';
@@ -100,10 +101,7 @@ const createSchema = z.object({
     name: z.string().min(2, 'Informe seu nome completo.'),
     // Aceita como a pessoa digitou ("(71) 9600-9884", "71 99600 9884"): só
     // os dígitos importam. Antes, espaço ou traço davam erro ao agendar.
-    whatsapp: z.preprocess(
-      (v) => (typeof v === 'string' ? v.replace(/\D/g, '') : v),
-      z.string().regex(/^\d{10,15}$/, 'Informe um WhatsApp válido com DDD.'),
-    ),
+    whatsapp: brMobileSchema,
     // Campo de e-mail apagado chega como "" — é o mesmo que não informar.
     email: z.preprocess((v) => (typeof v === 'string' && !v.trim() ? undefined : v), z.string().trim().email('E-mail inválido.').optional()),
   }),

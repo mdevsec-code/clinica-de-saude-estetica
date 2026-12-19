@@ -1,3 +1,4 @@
+import { brMobileSchema } from '../../utils/phone';
 import { Router } from 'express';
 import { z } from 'zod';
 import { asyncHandler } from '../../utils/async-handler';
@@ -110,7 +111,7 @@ patientsRouter.get(
 const patientInputSchema = z.object({
   name: z.string().min(2, 'Informe o nome completo.'),
   // Só os dígitos: o mesmo número digitado com máscara ou espaço é o mesmo.
-  whatsapp: z.preprocess((v) => (typeof v === 'string' ? v.replace(/\D/g, '') : v), z.string().regex(/^\d{10,15}$/, 'Informe um WhatsApp válido com DDD.')),
+  whatsapp: brMobileSchema,
   phone: z.string().min(8).nullable().optional(),
   email: z.string().email().nullable().optional(),
   birthDate: z.string().nullable().optional(),
