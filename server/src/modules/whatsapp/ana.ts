@@ -503,7 +503,9 @@ async function answer(key: string, message: IncomingWhatsappMessage, text: strin
     known
       ? `Esta pessoa já é paciente da clínica: ${known.name}. Data de aniversário: ${known.birthDate ? `cadastrada (${formatInTimeZone(known.birthDate, 'UTC', 'dd/MM')})` : 'NÃO cadastrada'}.`
       : `Nome no perfil do WhatsApp: ${message.pushName ?? '(sem nome)'} — ainda não é paciente cadastrada (data de aniversário NÃO cadastrada).`,
-    past.length ? 'A conversa já começou: não se apresente de novo.' : 'Esta é a primeira mensagem da conversa.',
+    past.length
+      ? 'A conversa já começou: não se apresente de novo. Horários citados antes nesta conversa podem ter sido ocupados ou bloqueados pela Dra. Noely depois: nunca os ofereça nem confirme de memória — consulte ver_horarios (ou proximos_horarios) de novo nesta resposta.'
+      : 'Esta é a primeira mensagem da conversa.',
   ].join('\n');
 
   const messages: Anthropic.MessageParam[] = [...past, { role: 'user', content: text }];
