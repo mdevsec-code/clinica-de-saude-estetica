@@ -8,6 +8,7 @@ import { computeAvailableSlots } from '../availability/availability.service';
 import { listCategoriesWithServices } from '../catalog/catalog.service';
 import { findCustomerByPhone, findOrCreateCustomer } from '../customers/customers.service';
 import { describeAppointment, notify } from '../notifications/notifications.service';
+import { unverifiedTimes, type CheckedTimes } from './slot-guard';
 import { phoneKey, replyWhatsapp, showTyping, type IncomingWhatsappMessage } from './whatsapp-connection';
 
 // Ana: a atendente virtual do WhatsApp da clínica (Claude Haiku).
@@ -171,7 +172,7 @@ async function clinicContext(tenantId: string) {
     })
     .join('\n');
 
-  return { tenant, settings, hoursText, catalogText };
+  return { tenant, settings, hoursText, catalogText, openingTimes: hours.flatMap((h) => [h.opensAt, h.closesAt]) };
 }
 
 function systemPrompt(ctx: Awaited<ReturnType<typeof clinicContext>>) {
@@ -360,6 +361,13 @@ interface Turn {
   phoneDigits: string;
   displayName: string;
   handedOff: boolean;
+  // Horários que a agenda devolveu nesta resposta: só esses a Ana pode citar.
+  checked: CheckedTimes;
+}
+
+function noteTime(turn: Turn, at: string | Date) {
+  const [day, time] = formatInTimeZone(new Date(at), turn.timezone, 'yyyy-MM-dd HH:mm').split(' ');
+  turn.checked.set(day, (turn.checked.get(day) ?? new Set()).add(time));
 }
 
 async function runTool(turn: Turn, name: string, input: Record<string, unknown>): Promise<string> {
@@ -370,6 +378,7 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
   if (name === 'ver_horarios') {
     const { slots } = await computeAvailableSlots(turn.tenantId, servicos, data);
     if (!slots.length) return `Nenhum horário livre em ${data} para esse(s) procedimento(s). Use proximos_horarios e ofereça os próximos dias livres.`;
+    slots.forEach((s) => noteTime(turn, s.startAt));
     return `Horários livres em ${data}: ${slots.map((s) => formatInTimeZone(new Date(s.startAt), turn.timezone, 'HH:mm')).join(', ')}`;
   }
 
@@ -383,6 +392,7 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
       const iso = day.toISOString().slice(0, 10);
       const { slots } = await computeAvailableSlots(turn.tenantId, servicos, iso).catch(() => ({ slots: [] as { startAt: string | Date }[] }));
       if (!slots.length) continue;
+      slots.forEach((s) => noteTime(turn, s.startAt));
       const times = slots.map((s) => formatInTimeZone(new Date(s.startAt), turn.timezone, 'HH:mm'));
       found.push(`${WEEKDAYS[day.getUTCDay()]} ${iso.slice(8, 10)}/${iso.slice(5, 7)} (${iso}): ${times.join(', ')}`);
     }
@@ -408,6 +418,7 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
         },
         'bot',
       );
+      noteTime(turn, fromZonedTime(`${data}T${horario}:00`, turn.timezone));
       const info = await describeAppointment(turn.tenantId, [appt.id]);
       if (info) await notify(turn.tenantId, 'BOOKED', 'Ana marcou pelo WhatsApp', info.text);
       logger.info({ appointmentId: appt.id }, 'Ana: agendamento feito');
@@ -431,6 +442,7 @@ async function runTool(turn: Turn, name: string, input: Record<string, unknown>)
         })
       : [];
     if (!upcoming.length) return 'Nenhum agendamento futuro encontrado para este número. Chame a Noely.';
+    upcoming.forEach((a) => noteTime(turn, a.startAt));
     const when = (d: Date) => `${WEEKDAYS[Number(formatInTimeZone(d, turn.timezone, 'i')) % 7]} ${formatInTimeZone(d, turn.timezone, "dd/MM/yyyy 'às' HH:mm")}`;
 
     if (name === 'meus_agendamentos') {
@@ -492,7 +504,7 @@ async function answer(key: string, message: IncomingWhatsappMessage, text: strin
   const timezone = ctx.tenant.timezone;
   const known = phoneDigits.startsWith('lid:') ? null : await findCustomerByPhone(prisma, tenantId, phoneDigits);
   const displayName = known?.name ?? message.pushName ?? 'contato sem nome';
-  const turn: Turn = { tenantId, timezone, phoneDigits, displayName, handedOff: false };
+  const turn: Turn = { tenantId, timezone, phoneDigits, displayName, handedOff: false, checked: new Map() };
 
   const stored = history.get(key);
   const past = stored && Date.now() - stored.at < HISTORY_TTL_MS ? stored.messages : [];
@@ -510,6 +522,7 @@ async function answer(key: string, message: IncomingWhatsappMessage, text: strin
 
   const messages: Anthropic.MessageParam[] = [...past, { role: 'user', content: text }];
   let reply = '';
+  let corrected = false;
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const response = await client.messages.create({
@@ -538,6 +551,22 @@ async function answer(key: string, message: IncomingWhatsappMessage, text: strin
         .map((b) => b.text)
         .join('\n')
         .trim();
+      // Trava: horário que a agenda não confirmou agora não chega na cliente.
+      const bad = unverifiedTimes(reply, turn.checked, ctx.openingTimes, formatInTimeZone(now, timezone, 'yyyy-MM-dd'));
+      if (!bad.length) break;
+      logger.warn({ phone: `…${phoneDigits.slice(-4)}`, bad, corrected }, 'Ana: horário não confirmado pela agenda, resposta barrada');
+      if (!corrected) {
+        corrected = true;
+        reply = '';
+        messages.push({
+          role: 'user',
+          content: `[Aviso automático do sistema, não é a pessoa] Sua resposta NÃO foi enviada: ${bad.join(', ')} não consta como livre na agenda para o dia citado. Consulte ver_horarios ou proximos_horarios (ou meus_agendamentos, se for um horário já marcado) e escreva a resposta de novo, só com horários devolvidos por elas. Se o horário que a pessoa quer não estiver livre, diga "esse horário não está disponível", sem repetir a hora. Não mencione este aviso.`,
+        });
+        continue;
+      }
+      reply = turn.handedOff
+        ? 'Vou pedir para a Dra. Noely responder você pessoalmente, assim que possível. Obrigada pela paciência!'
+        : `Os horários livres atualizados estão aqui: ${env.WEB_ORIGIN}/agendar. Se tiver alguma dificuldade, me diga o procedimento e o dia que você prefere, e eu consulto a agenda para você.`;
       break;
     }
 
