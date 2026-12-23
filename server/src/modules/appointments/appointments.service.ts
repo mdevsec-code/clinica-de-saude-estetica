@@ -8,7 +8,7 @@ import { computeAvailableSlots } from '../availability/availability.service';
 import { createProcedureRecordForAppointment } from '../patients/procedures.service';
 import { sendCancellationWhatsapp } from '../patients/notifications.service';
 import { syncAppointmentToGoogle } from '../google-calendar/google-calendar.service';
-import { feeCents, PAYMENT_METHOD_LABELS, type PaymentMethod } from '../finance/payment-methods';
+import { feeCents, NO_CASH_METHODS, PAYMENT_METHOD_LABELS, splitCents, type PaymentMethod } from '../finance/payment-methods';
 
 interface CreateVisitInput {
   tenantId: string;
@@ -391,18 +391,17 @@ export async function checkoutAppointments(tenantId: string, input: CheckoutInpu
   const settings = await prisma.tenantSettings.findUnique({ where: { tenantId } });
   const fees = settings ?? { cardFeeDebitBps: 0, cardFeeCreditBps: 0, cardFeeInstallmentBps: 0 };
   const totalFeeCents = input.payments.reduce((sum, p) => sum + feeCents(p.amountCents, p.method, fees), 0);
-  // A taxa é dividida entre os serviços na proporção do valor de cada um; o
-  // último fica com o resto do arredondamento, para a soma bater exata.
-  let feeLeft = totalFeeCents;
-  const itemFees = input.items.map((item, index) => {
-    const share = index === input.items.length - 1 ? feeLeft : totalCents ? Math.round((totalFeeCents * item.chargedCents) / totalCents) : 0;
-    feeLeft -= share;
-    return share;
-  });
+  // Quitado e troca de serviço não trazem dinheiro: só o resto conta como
+  // cobrado (é o que o Financeiro soma). O valor original fica na observação.
+  const noCash = input.payments.some((p) => NO_CASH_METHODS.includes(p.method));
+  const receivedCents = input.payments.reduce((sum, p) => sum + (NO_CASH_METHODS.includes(p.method) ? 0 : p.amountCents), 0);
+  const weights = input.items.map((i) => i.chargedCents);
+  const itemCharged = noCash ? splitCents(receivedCents, weights) : weights;
+  const itemFees = splitCents(totalFeeCents, weights);
 
   const paymentMethod = input.payments.map((p) => p.method).join('+');
   const paymentNote =
-    input.payments.length > 1
+    input.payments.length > 1 || (noCash && totalCents > 0)
       ? input.payments
           .map((p) => `${PAYMENT_METHOD_LABELS[p.method]} ${(p.amountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`)
           .join(' + ')
@@ -412,7 +411,7 @@ export async function checkoutAppointments(tenantId: string, input: CheckoutInpu
     input.items.map((item, index) =>
       prisma.appointment.update({
         where: { id: item.id },
-        data: { chargedCents: item.chargedCents, paymentMethod, paymentNote, feeCents: itemFees[index] },
+        data: { chargedCents: itemCharged[index], paymentMethod, paymentNote, feeCents: itemFees[index] },
       }),
     ),
   );

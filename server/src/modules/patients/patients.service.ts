@@ -52,7 +52,7 @@ interface PatientContext {
 
 // Ficha completa: dados cadastrais, histórico de atendimentos, procedimentos
 // com seus retornos, galeria de fotos e o "financeiro" do paciente — que
-// aqui é derivado dos próprios atendimentos concluídos (preço do serviço no
+// aqui é derivado dos próprios atendimentos concluídos (valor cobrado na comanda ou, sem ela, preço do serviço no
 // momento em que foi marcado concluído), não uma tabela de cobrança à parte:
 // a clínica já não tem um conceito de "fatura do paciente" separado de
 // atendimento concluído, então inventar uma segunda fonte de verdade só
@@ -89,7 +89,7 @@ export async function getPatientById({ tenantId, patientId }: PatientContext) {
     appointmentId: a.id,
     date: a.startAt,
     serviceName: a.service.name,
-    amountCents: a.service.priceCents ?? 0,
+    amountCents: a.chargedCents ?? a.service.priceCents ?? 0,
   }));
   const totalSpentCents = financialRecords.reduce((sum, r) => sum + r.amountCents, 0);
 

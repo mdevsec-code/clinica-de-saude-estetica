@@ -26,7 +26,11 @@ const METHOD_LABELS: Record<string, string> = {
   PARCELADO: 'Crédito parcelado',
   VALE: 'Vale-presente',
   CORTESIA: 'Cortesia',
+  QUITADO: 'Quitado',
+  TROCA: 'Troca de serviço',
 };
+// Não entra dinheiro nesta visita: não soma no faturamento.
+const NO_CASH_METHODS = ['QUITADO', 'TROCA'];
 const FEE_FIELD: Record<string, keyof CardFees> = { DEBITO: 'cardFeeDebitBps', CREDITO: 'cardFeeCreditBps', PARCELADO: 'cardFeeInstallmentBps' };
 const methodOptions: AdminSelectOption[] = Object.entries(METHOD_LABELS).map(([value, label]) => ({ value, label }));
 const paymentOptions: AdminSelectOption[] = [...methodOptions, { value: 'COMBINADO', label: 'Combinar 2 métodos' }];
@@ -132,6 +136,10 @@ const payments = computed(() =>
         { method: splitB.value, amountCents: splitBCents.value },
       ]
     : [{ method: payment.value, amountCents: totalCents.value }],
+);
+const noCash = computed(() => payments.value.some((p) => NO_CASH_METHODS.includes(p.method)));
+const collectCents = computed(() =>
+  noCash.value ? payments.value.reduce((sum, p) => sum + (NO_CASH_METHODS.includes(p.method) ? 0 : p.amountCents), 0) : totalCents.value,
 );
 function feeOf(method: string, amountCents: number) {
   const field = FEE_FIELD[method];
@@ -308,7 +316,7 @@ const whatsappHref = computed(() => {
       <section class="comanda__col comanda__col--pay">
         <div class="comanda__total">
           <span>{{ finished ? 'Total pago' : 'Total a coletar' }}</span>
-          <strong>{{ formatBRL(totalCents) }}</strong>
+          <strong>{{ formatBRL(collectCents) }}</strong>
         </div>
 
         <p v-if="finished" class="comanda__paid">Pago · {{ paidLabel }}</p>
@@ -331,11 +339,13 @@ const whatsappHref = computed(() => {
             <p v-if="splitA === splitB" class="comanda__hint">Escolha dois métodos diferentes.</p>
           </div>
 
+          <p v-if="noCash" class="comanda__hint">Quitado e troca de serviço não somam no faturamento.</p>
+
           <div v-if="feePreviewCents > 0" class="comanda__fee">
             <span>Taxa da maquininha ({{ feePreviewLabel }})</span>
             <span>− {{ formatBRL(feePreviewCents) }}</span>
             <strong>Você recebe</strong>
-            <strong>{{ formatBRL(totalCents - feePreviewCents) }}</strong>
+            <strong>{{ formatBRL(collectCents - feePreviewCents) }}</strong>
           </div>
         </template>
 
