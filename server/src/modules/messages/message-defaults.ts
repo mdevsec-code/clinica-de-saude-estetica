@@ -87,7 +87,7 @@ Obrigada pela compreensão! Até lá! 💖`,
 
 Hoje é o seu dia, e toda a equipe da Clínica de Saúde Estética Noely Cerqueira deseja um *feliz aniversário*! 💖
 
-Para comemorar, você ganhou *10% de desconto* no próximo procedimento que quiser fazer com a gente. ✨
+Para comemorar, você ganhou *15% de desconto* no próximo procedimento que quiser fazer com a gente. ✨
 
 É só agendar pelo link {LinkAgendamento} ou responder esta mensagem.
 
